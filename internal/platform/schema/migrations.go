@@ -47,9 +47,6 @@ func DefaultMigrations() []any {
 		domain.CheckerProxyChange{},
 		domain.UserProxyFilterIndex{},
 		domain.UserScrapeSourceStat{},
-		domain.ProxyDailyCheck{},
-		domain.ProxyCheckTotal{},
-		domain.ProxyDailyCheckProxyBackfill{},
 		domain.RotatingProxy{},
 		domain.ProxyHistory{},
 		domain.ProxySnapshot{},
@@ -145,6 +142,7 @@ func EnsurePostMigrateSchemas(db *gorm.DB) error {
 		{name: "rotating proxy schema", run: ensureRotatingProxySchema},
 		{name: "blacklist schema", run: ensureBlacklistSchema},
 		{name: "dashboard snapshot schema", run: EnsureDashboardSnapshotSchema},
+		{name: "retired daily check counters", run: DropRetiredDailyCheckCounters},
 	}
 
 	return runSchemaEnsureSteps(db, steps)
