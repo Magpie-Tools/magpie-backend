@@ -49,7 +49,12 @@ func StartOrphanCleanupRoutine(ctx context.Context, extra ...CleanupStep) {
 func runOrphanCleanupLoop(ctx context.Context, extra []CleanupStep) {
 	interval := resolveCleanupInterval()
 	retry := resolveCleanupDuration(envCleanupRetryInterval, defaultCleanupRetry)
-	runOrphanCleanupPasses(ctx, interval, retry, func(ctx context.Context) error { return runOrphanCleanup(ctx, extra) })
+	// An orphan-proxy pass can span runs. Its cursor lasts while this instance
+	// leads; a new leader starts a new pass.
+	var proxyCursor *database.OrphanProxyCleanupCursor
+	runOrphanCleanupPasses(ctx, interval, retry, func(ctx context.Context) error {
+		return runOrphanCleanup(ctx, extra, &proxyCursor)
+	})
 }
 
 func runOrphanCleanupPasses(ctx context.Context, interval, retry time.Duration, run func(context.Context) error) {
@@ -96,20 +101,20 @@ func resolveCleanupDuration(env string, fallback time.Duration) time.Duration {
 	return fallback
 }
 
-func runOrphanCleanup(ctx context.Context, extra []CleanupStep) error {
+func runOrphanCleanup(ctx context.Context, extra []CleanupStep, proxyCursor **database.OrphanProxyCleanupCursor) error {
 	start := time.Now()
-	ctx, cancel := context.WithTimeout(ctx, resolveCleanupDuration(envCleanupMaxRunDuration, defaultCleanupBudget))
+	budget := resolveCleanupDuration(envCleanupMaxRunDuration, defaultCleanupBudget)
+	ctx, cancel := context.WithTimeout(ctx, budget)
 	defer cancel()
 	var failures []error
 
 	var proxyRemoved, sourceLinkRemoved, siteRemoved int64
 
-	if removed, err := database.DeleteOrphanProxies(ctx); err != nil {
+	// Half the budget, so the later steps still run when a pass is long.
+	proxyRemoved, err := deleteOrphanProxyPages(ctx, budget/2, proxyCursor, database.DeleteOrphanProxiesPage)
+	if err != nil {
 		log.Error("Failed to cleanup orphan proxies", "error", err)
-		proxyRemoved = removed
 		failures = append(failures, err)
-	} else {
-		proxyRemoved = removed
 	}
 
 	sourceLinkCleanupSucceeded := false
@@ -145,7 +150,7 @@ func runOrphanCleanup(ctx context.Context, extra []CleanupStep) error {
 		}
 	}
 
-	err := errors.Join(failures...)
+	err = errors.Join(failures...)
 	support.RecordMaintenanceRun("orphan_cleanup", err)
 	if proxyRemoved == 0 && sourceLinkRemoved == 0 && siteRemoved == 0 {
 		return err
@@ -159,4 +164,31 @@ func runOrphanCleanup(ctx context.Context, extra []CleanupStep) error {
 		"duration", time.Since(start),
 	)
 	return err
+}
+
+type orphanProxyPageFunc func(context.Context, *database.OrphanProxyCleanupCursor, int) (database.OrphanProxyCleanupPage, error)
+
+// deleteOrphanProxyPages advances the orphan-proxy pass until it ends or the
+// phase budget is spent. The cursor keeps the last committed page, so the next
+// run resumes there, and the count covers every committed page even when a
+// later page fails.
+func deleteOrphanProxyPages(ctx context.Context, budget time.Duration, cursor **database.OrphanProxyCleanupCursor, deletePage orphanProxyPageFunc) (int64, error) {
+	phaseCtx, cancel := context.WithTimeout(ctx, budget)
+	defer cancel()
+	var removed int64
+	for {
+		page, err := deletePage(phaseCtx, *cursor, 0)
+		if err != nil {
+			if ctx.Err() == nil && phaseCtx.Err() != nil {
+				// The phase budget ran out mid-page; resume on the next run.
+				return removed, nil
+			}
+			return removed, err
+		}
+		removed += page.Deleted
+		*cursor = page.Next
+		if page.Next == nil || phaseCtx.Err() != nil {
+			return removed, nil
+		}
+	}
 }

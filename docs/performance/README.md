@@ -37,6 +37,7 @@ Every file in this directory has a row here. Add a row when adding a note.
 | [go-1.27.1.md](go-1.27.1.md) | historical | Go 1.27.1 and dependency upgrade |
 | [go-1.27.2.md](go-1.27.2.md) | historical | Go 1.27.2 security update |
 | [go-1.27.3.md](go-1.27.3.md) | historical | Go 1.27.3 security patch and component measurements |
+| [import-statistics-deadlock-2026-11-30.md](import-statistics-deadlock-2026-11-30.md) | current | Import, statistics and orphan-cleanup lock order |
 | [production-readiness-fixes-2026-10-14.md](production-readiness-fixes-2026-10-14.md) | historical | Production readiness fixes, 14 October 2026 |
 | [projection-deadline-subprefix-candidate-2026-10-25.md](projection-deadline-subprefix-candidate-2026-10-25.md) | historical | Projection deadline subprefix candidate, 25 October 2026 |
 | [projection-index-updates-2026-10-21.md](projection-index-updates-2026-10-21.md) | historical | Remove duplicate proxy filter indexes |

@@ -306,23 +306,133 @@ func GetExistingProxyIDSet(ctx context.Context, proxyIDs []uint64) (map[uint64]s
 	return result, nil
 }
 
+// DeleteOrphanProxies runs one complete orphan-cleanup pass. The scheduled
+// cleanup uses DeleteOrphanProxiesPage instead, so a pass can span runs.
 func DeleteOrphanProxies(ctx context.Context) (int64, error) {
+	var deleted int64
+	var cursor *OrphanProxyCleanupCursor
+	for {
+		page, err := DeleteOrphanProxiesPage(ctx, cursor, 0)
+		deleted += page.Deleted
+		if err != nil || page.Next == nil {
+			return deleted, err
+		}
+		cursor = page.Next
+	}
+}
+
+// OrphanProxyCleanupCursor resumes one finite pass over route IDs. The upper
+// ID and the alert-window cutoff are fixed at the first page, so new routes
+// cannot postpone the end of a pass and every page applies the same window.
+type OrphanProxyCleanupCursor struct {
+	after   uint64
+	through uint64
+	cutoff  time.Time
+}
+
+type OrphanProxyCleanupPage struct {
+	Examined int64
+	Deleted  int64
+	// Nil ends the pass. The next call starts a new pass from the lowest ID,
+	// which revisits routes a page skipped because they were locked.
+	Next *OrphanProxyCleanupCursor
+}
+
+// DeleteOrphanProxiesPage examines at most limit route IDs after the cursor and
+// deletes those without an owner or statistics inside the alert window, in one
+// READ COMMITTED transaction. It locks candidates with SKIP LOCKED, so it never
+// waits on a route an import holds, and deletes them in a second statement
+// whose fresh snapshot rechecks both conditions.
+func DeleteOrphanProxiesPage(ctx context.Context, cursor *OrphanProxyCleanupCursor, limit int) (OrphanProxyCleanupPage, error) {
 	if pg.DB == nil {
-		return 0, fmt.Errorf("database not initialised")
+		return OrphanProxyCleanupPage{}, fmt.Errorf("database not initialised")
 	}
 	db := pg.DB
 	if ctx != nil {
 		db = db.WithContext(ctx)
 	}
-
-	result := db.
-		Where("NOT EXISTS (SELECT 1 FROM user_proxies up WHERE up.proxy_id = proxies.id)").
-		// Ownership deletion removes a managed proxy immediately, but retain
-		// the route's recent check history for the rolling alert window.
-		Where("NOT EXISTS (SELECT 1 FROM proxy_statistics ps WHERE ps.proxy_id = proxies.id AND ps.created_at >= ?)", time.Now().UTC().Add(-alerts.AlertWindow)).
-		Delete(&domain.Proxy{})
-	if result.Error != nil {
-		return 0, result.Error
+	if !pg.IsPostgresDialect(db) {
+		// SQLite has no row locks; keep its single guarded delete.
+		deleted, err := deleteOrphanProxiesAtOnce(db, time.Now().UTC().Add(-alerts.AlertWindow))
+		return OrphanProxyCleanupPage{Examined: deleted, Deleted: deleted}, err
 	}
-	return result.RowsAffected, nil
+	if limit <= 0 {
+		limit = pg.DeleteChunkSize
+	}
+
+	var pass OrphanProxyCleanupCursor
+	if cursor != nil {
+		pass = *cursor
+	} else {
+		var through *uint64
+		if err := db.Model(&domain.Proxy{}).Select("MAX(id)").Scan(&through).Error; err != nil {
+			return OrphanProxyCleanupPage{}, err
+		}
+		if through == nil {
+			return OrphanProxyCleanupPage{}, nil
+		}
+		pass = OrphanProxyCleanupCursor{through: *through, cutoff: time.Now().UTC().Add(-alerts.AlertWindow)}
+	}
+
+	var page OrphanProxyCleanupPage
+	err := db.Transaction(func(tx *gorm.DB) error {
+		// Bound the IDs examined, not the orphans found, and keep the exact
+		// list: an ID in this range that commits later waits for the next pass.
+		var examined []uint64
+		if err := tx.Raw(`SELECT id FROM proxies WHERE id > ? AND id <= ? ORDER BY id LIMIT ?`,
+			pass.after, pass.through, limit).Scan(&examined).Error; err != nil {
+			return err
+		}
+		page.Examined = int64(len(examined))
+		if len(examined) == 0 {
+			return nil
+		}
+		var locked []uint64
+		if err := tx.Raw(`SELECT p.id FROM proxies p
+WHERE p.id IN ? AND `+orphanProxyPredicate("p")+`
+ORDER BY p.id
+FOR UPDATE OF p SKIP LOCKED`, examined, pass.cutoff).Scan(&locked).Error; err != nil {
+			return err
+		}
+		deleted, err := deleteLockedOrphanProxies(tx, locked, pass.cutoff)
+		if err != nil {
+			return err
+		}
+		page.Deleted = deleted
+		if last := examined[len(examined)-1]; len(examined) == limit && last < pass.through {
+			next := pass
+			next.after = last
+			page.Next = &next
+		}
+		return nil
+	})
+	if err != nil {
+		return OrphanProxyCleanupPage{}, err
+	}
+	return page, nil
+}
+
+// orphanProxyPredicate matches routes without an owner whose recent check
+// history has aged out of the alert window. Ownership deletion removes a
+// managed proxy immediately, but the route's recent history stays for the
+// rolling alert window.
+func orphanProxyPredicate(table string) string {
+	return "NOT EXISTS (SELECT 1 FROM user_proxies up WHERE up.proxy_id = " + table + ".id)" +
+		" AND NOT EXISTS (SELECT 1 FROM proxy_statistics ps WHERE ps.proxy_id = " + table + ".id AND ps.created_at >= ?)"
+}
+
+// deleteLockedOrphanProxies deletes the locked candidates in a new statement.
+// Its fresh snapshot sees an owner or a recent statistic committed after the
+// locking statement's snapshot, and such a route is kept.
+func deleteLockedOrphanProxies(tx *gorm.DB, ids []uint64, cutoff time.Time) (int64, error) {
+	if len(ids) == 0 {
+		return 0, nil
+	}
+	result := tx.Exec(`DELETE FROM proxies WHERE id IN ? AND `+orphanProxyPredicate("proxies"), ids, cutoff)
+	return result.RowsAffected, result.Error
+}
+
+func deleteOrphanProxiesAtOnce(db *gorm.DB, cutoff time.Time) (int64, error) {
+	result := db.Where(orphanProxyPredicate("proxies"), cutoff).Delete(&domain.Proxy{})
+	return result.RowsAffected, result.Error
 }
