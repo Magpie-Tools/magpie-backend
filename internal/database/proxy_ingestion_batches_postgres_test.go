@@ -104,16 +104,9 @@ func TestProxyIngestionBatchesPostgres(t *testing.T) {
 						t.Fatalf("%T count = %d, want %d", model, total, count)
 					}
 				}
-				// Cover the fallback ID lookup, even though PostgreSQL normally returns IDs.
 				for i := range savedAgain {
-					savedAgain[i].ID = 0
-				}
-				if err := ensureProxyIDs(db, savedAgain); err != nil {
-					t.Fatalf("recover IDs: %v", err)
-				}
-				for _, proxy := range savedAgain {
-					if proxy.ID == 0 {
-						t.Fatal("missing recovered proxy ID")
+					if savedAgain[i].ID != saved[i].ID {
+						t.Fatalf("reimport result %d has ID %d, want %d in input order", i, savedAgain[i].ID, saved[i].ID)
 					}
 				}
 			}
