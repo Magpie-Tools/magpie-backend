@@ -248,8 +248,18 @@ func (d *Dispatcher) scrapeSite(ctx context.Context, job *sitequeue.ScrapeSiteJo
 		job.Schedule.Modes = make(map[string]sitequeue.ScrapeModeSchedule)
 	}
 	requestedModes := make(map[string]bool)
+	// Plugin-managed subscriptions come from untrusted search results. Their
+	// fetches, redirects and robots.txt requests ignore
+	// ALLOW_PRIVATE_NETWORK_EGRESS. The map stays nil without them.
+	var strictModes map[string]bool
 	for _, subscription := range subscriptions {
 		requestedModes[subscription.FetchMode] = true
+		if subscription.ManagedBy != "" {
+			if strictModes == nil {
+				strictModes = make(map[string]bool, 2)
+			}
+			strictModes[subscription.FetchMode] = true
+		}
 	}
 	for mode := range job.Schedule.Modes {
 		if !requestedModes[mode] {
@@ -260,7 +270,11 @@ func (d *Dispatcher) scrapeSite(ctx context.Context, job *sitequeue.ScrapeSiteJo
 	timeout := effectiveScrapeTimeout(time.Duration(cfg.Scraper.Timeout) * time.Millisecond)
 	var robotsBlocked bool
 	if cfg.Scraper.RespectRobots {
-		result, err := CheckRobotsAllowance(site.URL, timeout)
+		checkRobots := CheckRobotsAllowanceContext
+		if len(strictModes) > 0 {
+			checkRobots = CheckRobotsAllowanceStrictPublicContext
+		}
+		result, err := checkRobots(ctx, site.URL, timeout)
 		if err != nil {
 			log.Warn("robots.txt check failed", "url", site.URL, "err", err)
 		}
@@ -294,7 +308,11 @@ func (d *Dispatcher) scrapeSite(ctx context.Context, job *sitequeue.ScrapeSiteJo
 			job.Schedule.Modes[mode] = sitequeue.ScrapeModeSchedule{NextAttemptMS: time.Now().Add(modeInterval).UnixMilli()}
 			continue
 		}
-		html, err := ScraperRequestContext(ctx, site.URL, mode, timeout)
+		fetch := ScraperRequestContext
+		if strictModes[mode] {
+			fetch = ScraperRequestStrictPublicContext
+		}
+		html, err := fetch(ctx, site.URL, mode, timeout)
 		if err == nil || !isScrapeDeferred(err) && ctx.Err() == nil {
 			recordScrapeUsage(group, attemptedAt)
 		}
@@ -502,22 +520,31 @@ func processScrapedHTMLJob(job scrapedHTMLJob) {
 	// A queued HTML job must not reattach a removed workspace or deliver results
 	// from the previous mode after its setting changed.
 	allowed := make(map[uint]bool, len(subscriptions))
+	var managed map[uint]bool // nil unless a plugin-managed subscription is present
 	for _, subscription := range subscriptions {
 		if subscription.FetchMode == job.mode {
 			allowed[subscription.WorkspaceID] = true
+			if subscription.ManagedBy != "" {
+				if managed == nil {
+					managed = make(map[uint]bool, 1)
+				}
+				managed[subscription.WorkspaceID] = true
+			}
 		}
 	}
 	workspaces := job.site.Workspaces
 	job.site.Workspaces = nil
+	publicOnly := false
 	for _, workspace := range workspaces {
 		if allowed[workspace.ID] {
 			job.site.Workspaces = append(job.site.Workspaces, workspace)
+			publicOnly = publicOnly || managed[workspace.ID]
 		}
 	}
 	if len(job.site.Workspaces) == 0 {
 		return
 	}
-	count, resultErr = handleScrapedHTML(job.site, job.html, job.mode)
+	count, resultErr = handleScrapedHTML(job.site, job.html, job.mode, publicOnly)
 }
 
 func enqueueScrapedHTML(ctx context.Context, site domain.ScrapeSite, html, mode string, attemptedAt time.Time) error {
@@ -558,9 +585,19 @@ func resolvePostProcessQueueSize() int {
 
 /* ─────────────────────────────  downstream handlers  ────────────────────── */
 
-func handleScrapedHTML(site domain.ScrapeSite, rawHTML, mode string) (int, error) {
+// handleScrapedHTML stores the proxies parsed from a fetched page. publicOnly
+// drops proxies at private, loopback, link-local or other reserved addresses,
+// so a page found by SearXNG cannot point the checker at internal hosts.
+func handleScrapedHTML(site domain.ScrapeSite, rawHTML, mode string, publicOnly bool) (int, error) {
 	proxyList := support.GetProxiesOfHTML(rawHTML)
 	parsedProxies := support.ParseScrapedTextToIPv4Proxies(strings.Join(proxyList, "\n"))
+	if publicOnly {
+		var skipped int
+		parsedProxies, skipped = filterPublicProxies(parsedProxies)
+		if skipped > 0 {
+			log.Info("Skipped non-public scraped proxies from a plugin-managed source", "count", skipped, "url", site.URL)
+		}
+	}
 
 	parsedProxies, blocked := blacklist.FilterProxies(parsedProxies)
 	if len(blocked) > 0 {
@@ -595,4 +632,17 @@ func handleScrapedHTML(site domain.ScrapeSite, rawHTML, mode string) (int, error
 
 	log.Info("scrape completed", "proxy_count", len(parsedProxies), "url", site.URL)
 	return len(parsedProxies), nil
+}
+
+func filterPublicProxies(proxies []domain.Proxy) ([]domain.Proxy, int) {
+	public := proxies[:0]
+	skipped := 0
+	for _, proxy := range proxies {
+		if support.ValidatePublicOutboundIPLiteral(proxy.GetIp()) != nil {
+			skipped++
+			continue
+		}
+		public = append(public, proxy)
+	}
+	return public, skipped
 }

@@ -38,6 +38,17 @@ func ScraperRequest(url string, timeout time.Duration) (string, error) {
 }
 
 func ScraperRequestContext(parent context.Context, url, mode string, timeout time.Duration) (string, error) {
+	return scraperRequestContext(parent, url, mode, timeout, false)
+}
+
+// ScraperRequestStrictPublicContext fetches a source using a strict public-only
+// outbound guard across initial resolution, dial time, and redirects, ignoring
+// ALLOW_PRIVATE_NETWORK_EGRESS. Auto-discovered sources always use this path.
+func ScraperRequestStrictPublicContext(parent context.Context, url, mode string, timeout time.Duration) (string, error) {
+	return scraperRequestContext(parent, url, mode, timeout, true)
+}
+
+func scraperRequestContext(parent context.Context, url, mode string, timeout time.Duration, strictPublic bool) (string, error) {
 	ctx, cancel := context.WithTimeout(parent, effectiveScrapeTimeout(timeout))
 	defer cancel()
 	if !domain.ValidScrapeFetchMode(mode) {
@@ -47,15 +58,25 @@ func ScraperRequestContext(parent context.Context, url, mode string, timeout tim
 		return "", fmt.Errorf("scrape blocked by website blacklist: %s", url)
 	}
 	if mode == domain.ScrapeFetchHTTP {
-		return fetchDirectContext(ctx, url)
+		return fetchDirectContext(ctx, url, strictPublic)
 	}
-	if _, err := support.ValidateOutboundHTTPURLContext(ctx, url); err != nil {
-		return "", err
+	if strictPublic {
+		if _, err := support.ValidatePublicOutboundHTTPURLContext(ctx, url); err != nil {
+			return "", err
+		}
+	} else {
+		if _, err := support.ValidateOutboundHTTPURLContext(ctx, url); err != nil {
+			return "", err
+		}
 	}
-	return fetchBrowser(ctx, url, sharedBrowser())
+	return fetchBrowserWithPolicy(ctx, url, sharedBrowser(), strictPublic)
 }
 
 func fetchBrowser(ctx context.Context, url string, manager *browserManager) (html string, err error) {
+	return fetchBrowserWithPolicy(ctx, url, manager, false)
+}
+
+func fetchBrowserWithPolicy(ctx context.Context, url string, manager *browserManager, strictPublic bool) (html string, err error) {
 	// Rod event setup can panic on a disconnected DevTools socket.
 	defer func() {
 		if recovered := recover(); recovered != nil {
@@ -89,7 +110,7 @@ func fetchBrowser(ctx context.Context, url string, manager *browserManager) (htm
 			err = guardErr
 		}
 	}()
-	egress, err := startBrowserEgressProxy(ctx, reject)
+	egress, err := startBrowserEgressProxyWithPolicy(ctx, reject, strictPublic)
 	if err != nil {
 		return "", fmt.Errorf("%w: start browser egress proxy: %v", errBrowserUnavailable, err)
 	}
@@ -135,6 +156,8 @@ func fetchBrowser(ctx context.Context, url string, manager *browserManager) (htm
 			requestErr := error(nil)
 			if config.IsWebsiteBlocked(e.Request.URL) {
 				requestErr = fmt.Errorf("browser request blocked by website blacklist")
+			} else if strictPublic {
+				_, requestErr = support.ValidatePublicOutboundHTTPLiteral(e.Request.URL)
 			} else {
 				// The egress proxy validates DNS results when it connects. Keep
 				// DNS failures local to a resource instead of rejecting the page.
@@ -241,20 +264,46 @@ func parseScrapeRetryAfter(raw string, now time.Time) time.Time {
 	return time.Time{}
 }
 
-func fetchDirectContext(ctx context.Context, url string) (string, error) {
+func fetchDirectContext(ctx context.Context, url string, strictPublic bool) (string, error) {
 	if config.IsWebsiteBlocked(url) {
 		return "", fmt.Errorf("scrape blocked by website blacklist: %s", url)
 	}
-	validatedURL, err := support.ValidateOutboundHTTPURLContext(ctx, url)
-	if err != nil {
-		return "", fmt.Errorf("unsafe HTTP target: %w", err)
+	var (
+		validatedURL interface{ String() string }
+		err          error
+		client       *http.Client
+	)
+	if strictPublic {
+		validatedURL, err = support.ValidatePublicOutboundHTTPURLContext(ctx, url)
+		if err != nil {
+			return "", fmt.Errorf("unsafe HTTP target: %w", err)
+		}
+		strictClient := support.NewStrictPublicOutboundHTTPClient(0)
+		strictClient.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 10 {
+				return fmt.Errorf("too many redirects")
+			}
+			if config.IsWebsiteBlocked(req.URL.String()) {
+				return fmt.Errorf("redirect blocked by website blacklist")
+			}
+			_, err := support.ValidatePublicOutboundHTTPURLContext(req.Context(), req.URL.String())
+			return err
+		}
+		defer strictClient.CloseIdleConnections()
+		client = strictClient
+	} else {
+		validatedURL, err = support.ValidateOutboundHTTPURLContext(ctx, url)
+		if err != nil {
+			return "", fmt.Errorf("unsafe HTTP target: %w", err)
+		}
+		client = directHTTPClient
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, validatedURL.String(), nil)
 	if err != nil {
 		return "", err
 	}
 	req.Header.Set("User-Agent", scraperUserAgent)
-	resp, err := directHTTPClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return "", err
 	}

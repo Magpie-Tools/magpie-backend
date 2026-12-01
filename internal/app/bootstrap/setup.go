@@ -32,6 +32,7 @@ import (
 	"magpie/internal/readmodel"
 	"magpie/internal/rotatingproxy"
 	"magpie/internal/scrapestore"
+	"magpie/internal/searxng"
 	"magpie/internal/support"
 )
 
@@ -91,6 +92,8 @@ func (running *Runtime) setup(ctx context.Context) error {
 	}
 	running.dashboards = dashboard.NewService(db, dashboard.ConfigFromEnv())
 	running.producers.start(running.dashboards.Run)
+	running.searxng = searxng.NewService(db)
+	config.OnConfigApplied(running.searxng.NotifyConfigChanged)
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -247,6 +250,7 @@ func (running *Runtime) setup(ctx context.Context) error {
 		alerts.StartAlertDeliveryRoutine,
 		mail.StartEmailDeliveryMaintenanceRoutine,
 		blacklist.StartRefreshRoutine,
+		running.searxng.Run,
 		checkers.ThreadDispatcher,
 		scrapers.ThreadDispatcher,
 	} {

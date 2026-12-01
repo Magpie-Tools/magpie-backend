@@ -12,6 +12,7 @@ import (
 	"magpie/internal/auth"
 	"magpie/internal/checkpace"
 	"magpie/internal/dashboard"
+	"magpie/internal/searxng"
 )
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {
@@ -64,8 +65,9 @@ type pacedRoutes struct {
 }
 
 // OpenRoutes serves the API on port until ctx ends. pace is the process's
-// Pacer and views its dashboard service, the ones bootstrap runs.
-func OpenRoutes(ctx context.Context, port int, pace *checkpace.Pacer, views *dashboard.Service) error {
+// Pacer, views its dashboard service, and discovery its SearXNG plugin service,
+// the ones bootstrap runs.
+func OpenRoutes(ctx context.Context, port int, pace *checkpace.Pacer, views *dashboard.Service, discovery *searxng.Service) error {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -76,6 +78,7 @@ func OpenRoutes(ctx context.Context, port int, pace *checkpace.Pacer, views *das
 		return errors.New("server: OpenRoutes needs the process's Pacer")
 	}
 	paced := pacedRoutes{pace: pace}
+	searxngAPI := searxngRoutes{service: discovery}
 
 	router := http.NewServeMux()
 	router.Handle("GET /healthz", withObservabilityProtection(http.HandlerFunc(healthz)))
@@ -166,6 +169,9 @@ func OpenRoutes(ctx context.Context, port int, pace *checkpace.Pacer, views *das
 	apiMux.Handle("POST /user/export", auth.RequireAuth(withWorkspaceViewer(http.HandlerFunc(exportProxies))))
 	apiMux.Handle("GET /global/settings", auth.IsAdmin(http.HandlerFunc(getGlobalSettings)))
 	apiMux.Handle("GET /plugins/ipgeolocation/status", auth.IsAdmin(http.HandlerFunc(getIPGeolocationStatus)))
+	apiMux.Handle("GET /plugins/searxng/status", auth.IsAdmin(http.HandlerFunc(searxngAPI.getStatus)))
+	apiMux.Handle("POST /plugins/searxng/run", auth.IsAdmin(http.HandlerFunc(searxngAPI.runNow)))
+	apiMux.Handle("GET /plugins/searxng/workspaces", auth.IsAdmin(http.HandlerFunc(searxngAPI.listEligibleWorkspaces)))
 
 	router.Handle("/api", http.StripPrefix("/api", apiMux))
 	router.Handle("/api/", http.StripPrefix("/api", apiMux))

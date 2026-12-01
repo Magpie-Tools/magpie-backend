@@ -25,6 +25,7 @@ import (
 	proxyqueue "magpie/internal/jobs/queue/proxy"
 	sitequeue "magpie/internal/jobs/queue/sites"
 	"magpie/internal/jobs/runtime"
+	"magpie/internal/searxng"
 	"magpie/internal/security"
 	"magpie/internal/support"
 )
@@ -116,7 +117,7 @@ func Run() error {
 		}
 	}()
 
-	err = serveAfterSetup(rootCtx, backendPort, setupErr, pace, running.Dashboards())
+	err = serveAfterSetup(rootCtx, backendPort, setupErr, pace, running.Dashboards(), running.SearXNG())
 	stop()
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), resolveBackgroundShutdownTimeout())
 	defer cancel()
@@ -135,7 +136,7 @@ func installPacedQueues(redisClient *redis.Client) *checkpace.Pacer {
 	return pace
 }
 
-func serveAfterSetup(ctx context.Context, port int, setupErr error, pace *checkpace.Pacer, views *dashboard.Service) error {
+func serveAfterSetup(ctx context.Context, port int, setupErr error, pace *checkpace.Pacer, views *dashboard.Service, discovery *searxng.Service) error {
 	// A signal during optional startup work follows the normal graceful shutdown
 	// path. Preserve any separate setup failure, including a joined error.
 	if setupErr == context.Canceled && ctx.Err() == context.Canceled {
@@ -150,7 +151,7 @@ func serveAfterSetup(ctx context.Context, port int, setupErr error, pace *checkp
 		}
 		return err
 	}
-	err := server.OpenRoutes(ctx, port, pace, views)
+	err := server.OpenRoutes(ctx, port, pace, views, discovery)
 	if err == context.Canceled && ctx.Err() == context.Canceled {
 		return nil
 	}

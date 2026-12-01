@@ -7,6 +7,7 @@ import (
 
 	"magpie/internal/checkpace"
 	"magpie/internal/dashboard"
+	"magpie/internal/searxng"
 )
 
 type routineGroup struct {
@@ -57,11 +58,18 @@ type Runtime struct {
 	// database is open and runs it among the producers, whose stop cancels
 	// its builds and clears their leases.
 	dashboards *dashboard.Service
+	// searxng manages the opt-in SearXNG source auto-discovery plugin. It
+	// stays parked with zero overhead while disabled.
+	searxng *searxng.Service
 }
 
 // Dashboards returns the process's dashboard service, nil until Setup has
 // opened the database.
 func (r *Runtime) Dashboards() *dashboard.Service { return r.dashboards }
+
+// SearXNG returns the process's SearXNG plugin service, nil until Setup has
+// opened the database.
+func (r *Runtime) SearXNG() *searxng.Service { return r.searxng }
 
 func newRuntime(parent context.Context) *Runtime {
 	return &Runtime{
