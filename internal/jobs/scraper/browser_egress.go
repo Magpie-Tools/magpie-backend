@@ -18,24 +18,35 @@ import (
 // Each browser context has its own proxy. Chromium never resolves an upstream
 // hostname or bypasses the proxy for loopback, redirects, workers or subresources.
 type browserEgressProxy struct {
-	server    *http.Server
-	transport *http.Transport
-	address   string
-	reject    func(error)
-	mu        sync.Mutex
-	closed    bool
-	tunnels   map[net.Conn]struct{}
+	server       *http.Server
+	transport    *http.Transport
+	address      string
+	reject       func(error)
+	strictPublic bool
+	mu           sync.Mutex
+	closed       bool
+	tunnels      map[net.Conn]struct{}
 }
 
 func startBrowserEgressProxy(ctx context.Context, reject func(error)) (*browserEgressProxy, error) {
+	return startBrowserEgressProxyWithPolicy(ctx, reject, false)
+}
+
+func startBrowserEgressProxyWithPolicy(ctx context.Context, reject func(error), strictPublic bool) (*browserEgressProxy, error) {
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return nil, err
 	}
+	client := support.NewRestrictedOutboundHTTPClient(0)
+	if strictPublic {
+		client = support.NewStrictPublicOutboundHTTPClient(0)
+	}
 	p := &browserEgressProxy{
-		address:   "http://" + listener.Addr().String(),
-		transport: support.NewRestrictedOutboundHTTPClient(0).Transport.(*http.Transport),
-		reject:    reject, tunnels: make(map[net.Conn]struct{}),
+		address:      "http://" + listener.Addr().String(),
+		transport:    client.Transport.(*http.Transport),
+		reject:       reject,
+		strictPublic: strictPublic,
+		tunnels:      make(map[net.Conn]struct{}),
 	}
 	p.server = &http.Server{
 		Handler: p, ReadHeaderTimeout: 5 * time.Second,
@@ -80,8 +91,14 @@ func (p *browserEgressProxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		p.fail(w, fmt.Errorf("unsupported browser proxy request"))
 		return
 	}
-	if _, err := support.ValidateOutboundHTTPLiteral(r.URL.String()); err != nil {
-		p.fail(w, err)
+	var validateErr error
+	if p.strictPublic {
+		_, validateErr = support.ValidatePublicOutboundHTTPLiteral(r.URL.String())
+	} else {
+		_, validateErr = support.ValidateOutboundHTTPLiteral(r.URL.String())
+	}
+	if validateErr != nil {
+		p.fail(w, validateErr)
 		return
 	}
 	if config.IsWebsiteBlocked(r.URL.String()) {
@@ -111,15 +128,29 @@ func (p *browserEgressProxy) connect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	target := "https://" + r.Host + "/"
-	if _, err := support.ValidateOutboundHTTPLiteral(target); err != nil {
-		p.fail(w, err)
+	var validateErr error
+	if p.strictPublic {
+		_, validateErr = support.ValidatePublicOutboundHTTPLiteral(target)
+	} else {
+		_, validateErr = support.ValidateOutboundHTTPLiteral(target)
+	}
+	if validateErr != nil {
+		p.fail(w, validateErr)
 		return
 	}
 	if config.IsWebsiteBlocked(target) {
 		p.fail(w, fmt.Errorf("browser CONNECT blocked by website blacklist"))
 		return
 	}
-	upstream, err := support.DialRestrictedOutboundContext(r.Context(), "tcp", r.Host)
+	var (
+		upstream net.Conn
+		err      error
+	)
+	if p.strictPublic {
+		upstream, err = support.DialPublicOutboundContext(r.Context(), "tcp", r.Host)
+	} else {
+		upstream, err = support.DialRestrictedOutboundContext(r.Context(), "tcp", r.Host)
+	}
 	if err != nil {
 		p.upstreamFailure(w, err)
 		return

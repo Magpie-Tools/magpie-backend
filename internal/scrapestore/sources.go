@@ -51,6 +51,22 @@ func SaveScrapingSourcesWithMode(userID uint, sources []string, mode string) ([]
 }
 
 func SaveScrapingSourcesWithSettings(userID uint, sources []string, mode string, tagIDs []uint64) ([]domain.ScrapeSite, error) {
+	return saveScrapingSources(userID, sources, mode, tagIDs, "", nil)
+}
+
+// SaveManagedScrapingSources subscribes workspaceID to sources like
+// SaveScrapingSourcesWithSettings and marks the new subscriptions with
+// managedBy. URLs the workspace already subscribes to keep their existing
+// subscription. afterSave runs in the same transaction with the newly
+// subscribed sites, so a plugin can commit its own records atomically.
+func SaveManagedScrapingSources(workspaceID uint, sources []string, mode string, tagIDs []uint64, managedBy string, afterSave func(tx *gorm.DB, sites []domain.ScrapeSite) error) ([]domain.ScrapeSite, error) {
+	if strings.TrimSpace(managedBy) == "" {
+		return nil, fmt.Errorf("managed scrape sources need a manager name")
+	}
+	return saveScrapingSources(workspaceID, sources, mode, tagIDs, managedBy, afterSave)
+}
+
+func saveScrapingSources(userID uint, sources []string, mode string, tagIDs []uint64, managedBy string, afterSave func(tx *gorm.DB, sites []domain.ScrapeSite) error) ([]domain.ScrapeSite, error) {
 	if !domain.ValidScrapeFetchMode(mode) {
 		return nil, fmt.Errorf("invalid fetch mode")
 	}
@@ -112,7 +128,7 @@ func SaveScrapingSourcesWithSettings(userID uint, sources []string, mode string,
 		if len(sites) > 0 {
 			associations := make([]domain.WorkspaceScrapeSite, 0, len(sites))
 			for _, site := range sites {
-				associations = append(associations, domain.WorkspaceScrapeSite{WorkspaceID: userID, ScrapeSiteID: site.ID, FetchMode: mode})
+				associations = append(associations, domain.WorkspaceScrapeSite{WorkspaceID: userID, ScrapeSiteID: site.ID, FetchMode: mode, ManagedBy: managedBy})
 			}
 			if err := tx.Clauses(clause.OnConflict{DoNothing: true}).CreateInBatches(&associations, 500).Error; err != nil {
 				return err
@@ -133,6 +149,11 @@ func SaveScrapingSourcesWithSettings(userID uint, sources []string, mode string,
 
 			if err := readmodel.RefreshWorkspaceScrapeSourceStatsForWorkspaceSites(tx, userID, siteIDs); err != nil {
 				return err
+			}
+			if afterSave != nil {
+				if err := afterSave(tx, sites); err != nil {
+					return err
+				}
 			}
 		}
 
@@ -466,6 +487,70 @@ func DeleteScrapeSiteRelation(userId uint, scrapeSite []int) (int64, []domain.Sc
 	}
 
 	return totalDeleted, orphans, nil
+}
+
+// DeleteManagedScrapeSiteRelations removes workspaceID's subscriptions to
+// siteIDs that managedBy created and leaves subscriptions the workspace added
+// itself. afterDelete runs in the same transaction with the site IDs whose
+// subscription was removed. It returns the removed sites that no workspace
+// subscribes to anymore.
+func DeleteManagedScrapeSiteRelations(ctx context.Context, workspaceID uint, siteIDs []uint64, managedBy string, afterDelete func(tx *gorm.DB, deleted []uint64) error) ([]domain.ScrapeSite, error) {
+	if len(siteIDs) == 0 {
+		return nil, nil
+	}
+	if strings.TrimSpace(managedBy) == "" {
+		return nil, fmt.Errorf("managed scrape sources need a manager name")
+	}
+	var deleted []uint64
+	err := pg.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		deleted = deleted[:0]
+		for start := 0; start < len(siteIDs); start += pg.DeleteChunkSize {
+			chunk := siteIDs[start:min(start+pg.DeleteChunkSize, len(siteIDs))]
+			// RETURNING reports exactly the rows this statement removed, so a
+			// manual subscription created concurrently is never treated as one.
+			var removed []domain.WorkspaceScrapeSite
+			if err := tx.Clauses(clause.Returning{Columns: []clause.Column{{Name: "scrape_site_id"}}}).
+				Where("workspace_id = ? AND managed_by = ? AND scrape_site_id IN ?", workspaceID, managedBy, chunk).
+				Delete(&removed).Error; err != nil {
+				return err
+			}
+			if len(removed) == 0 {
+				continue
+			}
+			managed := make([]uint64, 0, len(removed))
+			for _, row := range removed {
+				managed = append(managed, row.ScrapeSiteID)
+			}
+			if tx.Migrator().HasTable(&domain.WorkspaceScrapeSourceStat{}) {
+				if err := tx.Where("workspace_id = ? AND scrape_site_id IN ?", workspaceID, managed).
+					Delete(&domain.WorkspaceScrapeSourceStat{}).Error; err != nil {
+					return err
+				}
+			}
+			deleted = append(deleted, managed...)
+		}
+		if afterDelete != nil && len(deleted) > 0 {
+			return afterDelete(tx, deleted)
+		}
+		return nil
+	})
+	if err != nil || len(deleted) == 0 {
+		return nil, err
+	}
+
+	candidates := make([]int, 0, len(deleted))
+	for _, id := range deleted {
+		candidates = append(candidates, int(id))
+	}
+	orphanIDs, err := collectOrphanScrapeSiteIDs(candidates)
+	if err != nil || len(orphanIDs) == 0 {
+		return nil, err
+	}
+	var orphans []domain.ScrapeSite
+	if err := pg.DB.WithContext(ctx).Where("id IN ?", orphanIDs).Find(&orphans).Error; err != nil {
+		return nil, err
+	}
+	return orphans, nil
 }
 
 func DeleteScrapeSitesWithSettings(userID uint, settings dto.ScrapeSourceDeleteSettings) (int64, []domain.ScrapeSite, error) {

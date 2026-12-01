@@ -1,0 +1,141 @@
+package searxng
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
+	"github.com/alicebob/miniredis/v2"
+	"github.com/redis/go-redis/v9"
+
+	"magpie/internal/config"
+	"magpie/internal/domain"
+	sitequeue "magpie/internal/jobs/queue/sites"
+	"magpie/internal/platform/pg"
+	testdb "magpie/internal/testkit/db"
+)
+
+func TestServiceEndToEndPostgresAndRedisQueue(t *testing.T) {
+	t.Chdir(t.TempDir())
+	t.Setenv("ALLOW_PRIVATE_NETWORK_EGRESS", "false")
+
+	db := testdb.OpenPostgres(t)
+	prevDB := pg.DB
+	pg.DB = db
+	t.Cleanup(func() { pg.DB = prevDB })
+
+	mr := miniredis.RunT(t)
+	redisClient := redis.NewClient(&redis.Options{Addr: mr.Addr()})
+	t.Cleanup(func() { _ = redisClient.Close() })
+
+	prevQueue := sitequeue.PublicScrapeSiteQueue
+	sitequeue.PublicScrapeSiteQueue = *sitequeue.NewRedisScrapeSiteQueue(redisClient, nil)
+	t.Cleanup(func() { sitequeue.PublicScrapeSiteQueue = prevQueue })
+
+	_, adminWS := seedUserAndWorkspace(t, db, "pg-admin@example.test", "admin", "Postgres Admin Discovery")
+	tag := domain.ProxyTag{WorkspaceID: adminWS.ID, Name: "auto-searxng", Color: "#22C55E"}
+	if err := db.Create(&tag).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	eligible, err := NewStore(db).ListEligibleWorkspaces(context.Background())
+	if err != nil {
+		t.Fatalf("Postgres ListEligibleWorkspaces failed: %v", err)
+	}
+	foundTag := false
+	for _, ws := range eligible {
+		if ws.ID == adminWS.ID {
+			foundTag = len(ws.Tags) == 1 && ws.Tags[0].ID == tag.ID && ws.Tags[0].Name == tag.Name
+		}
+	}
+	if !foundTag {
+		t.Fatalf("eligible workspaces = %+v, want workspace %d with tag %d", eligible, adminWS.ID, tag.ID)
+	}
+
+	searxSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/search" || r.URL.Query().Get("format") != "json" {
+			http.Error(w, "bad request", http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{
+			"query": "proxy list",
+			"results": [
+				{"url": "https://github.com/example-org/proxy-repo/blob/main/http.txt"},
+				{"url": "http://127.0.0.1:9999/ssrf.txt"}
+			]
+		}`))
+	}))
+	defer searxSrv.Close()
+
+	cfg := defaultTestConfig(adminWS.ID)
+	cfg.BaseURL = searxSrv.URL
+	cfg.AutoTagIDs = []uint64{tag.ID}
+	cfg.PruneEmptyFailures = 1
+
+	now := time.Now().UTC()
+	svc := NewService(db, ServiceOptions{
+		ConfigFunc:  func() config.SearXNGPluginConfig { return cfg },
+		Now:         func() time.Time { return now },
+		RunWithLock: immediateLock,
+	})
+
+	sum, err := svc.RunNow(context.Background())
+	if err != nil {
+		t.Fatalf("Postgres RunNow failed: %v", err)
+	}
+	if sum.Status != "success" || sum.SourcesAdded != 1 || sum.ActiveSources != 1 {
+		t.Fatalf("unexpected summary: %+v", sum)
+	}
+
+	// Verify real scrapestore subscription uses HTTP fetch mode and tag rule was applied.
+	var sub domain.WorkspaceScrapeSite
+	if err := db.Where("workspace_id = ?", adminWS.ID).First(&sub).Error; err != nil {
+		t.Fatalf("load subscription: %v", err)
+	}
+	if sub.FetchMode != domain.ScrapeFetchHTTP || sub.ManagedBy != domain.ScrapeSourceManagedBySearXNG {
+		t.Fatalf("subscription fetch_mode=%q managed_by=%q, want %q and %q", sub.FetchMode, sub.ManagedBy, domain.ScrapeFetchHTTP, domain.ScrapeSourceManagedBySearXNG)
+	}
+	var provenance domain.SearXNGDiscoveredSource
+	if err := db.Where("workspace_id = ? AND scrape_site_id = ?", adminWS.ID, sub.ScrapeSiteID).Take(&provenance).Error; err != nil {
+		t.Fatalf("provenance was not committed with the subscription: %v", err)
+	}
+	var tagRuleCount int64
+	if err := db.Model(&domain.ScrapeSourceTag{}).
+		Where("workspace_id = ? AND scrape_site_id = ? AND proxy_tag_id = ?", adminWS.ID, sub.ScrapeSiteID, tag.ID).
+		Count(&tagRuleCount).Error; err != nil || tagRuleCount != 1 {
+		t.Fatalf("tag rules = %d, err = %v, want 1", tagRuleCount, err)
+	}
+	queuedCount, err := sitequeue.PublicScrapeSiteQueue.GetScrapeSiteCount()
+	if err != nil || queuedCount != 1 {
+		t.Fatalf("queued scrape sites = %d, err = %v, want 1", queuedCount, err)
+	}
+
+	// Mark the source empty on scrape and run again -> must prune subscription, remove from Redis queue, and delete orphan.
+	scrapedAt := now.Add(time.Minute)
+	if err := db.Model(&domain.WorkspaceScrapeSite{}).
+		Where("workspace_id = ? AND scrape_site_id = ?", adminWS.ID, sub.ScrapeSiteID).
+		Updates(map[string]any{"last_scraped_at": scrapedAt, "last_scrape_status": "empty", "last_scrape_proxy_count": 0}).Error; err != nil {
+		t.Fatal(err)
+	}
+	now = scrapedAt.Add(time.Minute)
+
+	sum2, err := svc.RunNow(context.Background())
+	if err != nil {
+		t.Fatalf("prune RunNow failed: %v", err)
+	}
+	if sum2.SourcesPruned != 1 || sum2.SourcesAdded != 0 {
+		t.Fatalf("unexpected prune summary: %+v", sum2)
+	}
+
+	queuedAfter, err := sitequeue.PublicScrapeSiteQueue.GetScrapeSiteCount()
+	if err != nil || queuedAfter != 0 {
+		t.Fatalf("queued scrape sites after prune = %d, err = %v, want 0", queuedAfter, err)
+	}
+	var orphanSites int64
+	if err := db.Model(&domain.ScrapeSite{}).Where("id = ?", sub.ScrapeSiteID).Count(&orphanSites).Error; err != nil || orphanSites != 0 {
+		t.Fatalf("orphan scrape site was not deleted: count=%d err=%v", orphanSites, err)
+	}
+}

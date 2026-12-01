@@ -10,6 +10,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"magpie/internal/config"
 )
 
 const (
@@ -58,6 +60,7 @@ var disallowedOutboundPrefixes = []disallowedPrefix{
 	{prefix: netip.MustParsePrefix("0.0.0.0/8"), reason: "unspecified_ipv4_range"},
 	{prefix: netip.MustParsePrefix("10.0.0.0/8"), reason: "private_network"},
 	{prefix: netip.MustParsePrefix("100.64.0.0/10"), reason: "carrier_grade_nat"},
+	{prefix: netip.MustParsePrefix("168.63.129.16/32"), reason: "cloud_platform_service"},
 	{prefix: netip.MustParsePrefix("127.0.0.0/8"), reason: "loopback"},
 	{prefix: netip.MustParsePrefix("169.254.0.0/16"), reason: "link_local"},
 	{prefix: netip.MustParsePrefix("172.16.0.0/12"), reason: "private_network"},
@@ -94,11 +97,21 @@ func ValidateOutboundHTTPURL(raw string) (*url.URL, error) {
 }
 
 func ValidateOutboundHTTPURLContext(ctx context.Context, raw string) (*url.URL, error) {
+	return validateOutboundHTTPURLContext(ctx, raw, PrivateNetworkEgressAllowed())
+}
+
+// ValidatePublicOutboundHTTPURLContext enforces public-only outbound URL
+// validation regardless of ALLOW_PRIVATE_NETWORK_EGRESS.
+func ValidatePublicOutboundHTTPURLContext(ctx context.Context, raw string) (*url.URL, error) {
+	return validateOutboundHTTPURLContext(ctx, raw, false)
+}
+
+func validateOutboundHTTPURLContext(ctx context.Context, raw string, allowPrivate bool) (*url.URL, error) {
 	parsed, err := parseOutboundHTTPURL(raw)
 	if err != nil {
 		return nil, err
 	}
-	if PrivateNetworkEgressAllowed() {
+	if allowPrivate {
 		return parsed, nil
 	}
 	if err := validateOutboundHostWithResolver(ctx, parsed.Hostname(), outboundResolver); err != nil {
@@ -108,11 +121,21 @@ func ValidateOutboundHTTPURLContext(ctx context.Context, raw string) (*url.URL, 
 }
 
 func ValidateOutboundHTTPLiteral(raw string) (*url.URL, error) {
+	return validateOutboundHTTPLiteral(raw, PrivateNetworkEgressAllowed())
+}
+
+// ValidatePublicOutboundHTTPLiteral enforces public-only literal URL validation
+// regardless of ALLOW_PRIVATE_NETWORK_EGRESS.
+func ValidatePublicOutboundHTTPLiteral(raw string) (*url.URL, error) {
+	return validateOutboundHTTPLiteral(raw, false)
+}
+
+func validateOutboundHTTPLiteral(raw string, allowPrivate bool) (*url.URL, error) {
 	parsed, err := parseOutboundHTTPURL(raw)
 	if err != nil {
 		return nil, err
 	}
-	if PrivateNetworkEgressAllowed() {
+	if allowPrivate {
 		return parsed, nil
 	}
 	if err := validateOutboundHostLiterals(parsed.Hostname()); err != nil {
@@ -122,7 +145,18 @@ func ValidateOutboundHTTPLiteral(raw string) (*url.URL, error) {
 }
 
 func ValidateOutboundIPLiteral(rawIP string) error {
-	if PrivateNetworkEgressAllowed() {
+	return validateOutboundIPLiteral(rawIP, PrivateNetworkEgressAllowed())
+}
+
+// ValidatePublicOutboundIPLiteral rejects loopback, RFC1918, link-local,
+// CGNAT, documentation, multicast, and reserved IP addresses regardless of
+// ALLOW_PRIVATE_NETWORK_EGRESS.
+func ValidatePublicOutboundIPLiteral(rawIP string) error {
+	return validateOutboundIPLiteral(rawIP, false)
+}
+
+func validateOutboundIPLiteral(rawIP string, allowPrivate bool) error {
+	if allowPrivate {
 		return nil
 	}
 
@@ -161,6 +195,17 @@ func ValidateOutboundIPLiteral(rawIP string) error {
 }
 
 func NewRestrictedOutboundHTTPClient(timeout time.Duration) *http.Client {
+	return newOutboundHTTPClient(timeout, DialRestrictedOutboundContext)
+}
+
+// NewStrictPublicOutboundHTTPClient returns an HTTP client whose dialer always
+// blocks private, loopback, link-local, and reserved destinations regardless of
+// ALLOW_PRIVATE_NETWORK_EGRESS.
+func NewStrictPublicOutboundHTTPClient(timeout time.Duration) *http.Client {
+	return newOutboundHTTPClient(timeout, DialPublicOutboundContext)
+}
+
+func newOutboundHTTPClient(timeout time.Duration, dialFn func(context.Context, string, string) (net.Conn, error)) *http.Client {
 	base, _ := http.DefaultTransport.(*http.Transport)
 	transport := &http.Transport{}
 	if base != nil {
@@ -168,7 +213,7 @@ func NewRestrictedOutboundHTTPClient(timeout time.Duration) *http.Client {
 	}
 	transport.Proxy = nil
 
-	transport.DialContext = DialRestrictedOutboundContext
+	transport.DialContext = dialFn
 
 	client := &http.Client{Transport: transport}
 	if timeout > 0 {
@@ -180,8 +225,18 @@ func NewRestrictedOutboundHTTPClient(timeout time.Duration) *http.Client {
 // DialRestrictedOutboundContext resolves and validates once, then dials those
 // literal addresses. Callers must never resolve the hostname again after this.
 func DialRestrictedOutboundContext(ctx context.Context, network, address string) (net.Conn, error) {
+	return dialOutboundContext(ctx, network, address, PrivateNetworkEgressAllowed())
+}
+
+// DialPublicOutboundContext resolves and validates once against public-only
+// rules (ignoring ALLOW_PRIVATE_NETWORK_EGRESS), then dials those literal IPs.
+func DialPublicOutboundContext(ctx context.Context, network, address string) (net.Conn, error) {
+	return dialOutboundContext(ctx, network, address, false)
+}
+
+func dialOutboundContext(ctx context.Context, network, address string, allowPrivate bool) (net.Conn, error) {
 	dialer := &net.Dialer{Timeout: 10 * time.Second}
-	if PrivateNetworkEgressAllowed() {
+	if allowPrivate {
 		return dialer.DialContext(ctx, network, address)
 	}
 
@@ -234,7 +289,57 @@ func parseOutboundHTTPURL(raw string) (*url.URL, error) {
 		return nil, fmt.Errorf("url user info is not allowed")
 	}
 
+	normalizedHost, err := NormalizeOutboundHost(parsed.Hostname())
+	if err != nil {
+		return nil, err
+	}
+	normalizedHost = keepAbsoluteDNSName(parsed.Hostname(), normalizedHost)
+	if port := parsed.Port(); port != "" {
+		parsed.Host = net.JoinHostPort(normalizedHost, port)
+	} else if strings.Contains(normalizedHost, ":") {
+		parsed.Host = "[" + normalizedHost + "]"
+	} else {
+		parsed.Host = normalizedHost
+	}
+
 	return parsed, nil
+}
+
+// NormalizeOutboundHost converts an IP or domain hostname into its canonical
+// ASCII/IDNA and netip representation via the shared config canonicalizer so
+// outbound checks and website blacklists agree on equivalent spellings.
+func NormalizeOutboundHost(host string) (string, error) {
+	trimmed := strings.TrimSpace(host)
+	if trimmed == "" {
+		return "", &OutboundTargetError{Reason: "url host is empty"}
+	}
+	canonical, err := config.NormalizeCanonicalHost(trimmed)
+	if err != nil {
+		return "", &OutboundTargetError{Host: trimmed, Reason: "invalid_hostname"}
+	}
+	return canonical, nil
+}
+
+// keepAbsoluteDNSName restores the trailing dot of an absolute DNS name after
+// canonicalization, so resolution does not apply the resolver's search list.
+// IP literals never get one.
+func keepAbsoluteDNSName(original, canonical string) string {
+	trimmed := strings.TrimSpace(original)
+	// IDNA treats these full stops like ".", so they also mark the root label.
+	absolute := false
+	for _, dot := range []string{".", "\u3002", "\uff0e", "\uff61"} {
+		if strings.HasSuffix(trimmed, dot) {
+			absolute = true
+			break
+		}
+	}
+	if !absolute {
+		return canonical
+	}
+	if _, err := netip.ParseAddr(canonical); err == nil {
+		return canonical
+	}
+	return canonical + "."
 }
 
 func validateOutboundHostWithResolver(ctx context.Context, host string, resolver netIPResolver) error {
@@ -243,10 +348,12 @@ func validateOutboundHostWithResolver(ctx context.Context, host string, resolver
 }
 
 func resolveAllowedOutboundIPs(ctx context.Context, host string, resolver netIPResolver) ([]netip.Addr, error) {
-	host = strings.TrimSpace(host)
-	if host == "" {
-		return nil, &OutboundTargetError{Reason: "url host is empty"}
+	normalizedHost, err := NormalizeOutboundHost(host)
+	if err != nil {
+		return nil, err
 	}
+	lookupHost := keepAbsoluteDNSName(host, normalizedHost)
+	host = normalizedHost
 
 	if err := validateOutboundHostLiterals(host); err != nil {
 		return nil, err
@@ -281,7 +388,7 @@ func resolveAllowedOutboundIPs(ctx context.Context, host string, resolver netIPR
 		defer cancel()
 	}
 
-	ips, err := resolver.LookupNetIP(lookupCtx, "ip", host)
+	ips, err := resolver.LookupNetIP(lookupCtx, "ip", lookupHost)
 	if err != nil {
 		return nil, fmt.Errorf("resolve outbound host %q: %w", host, err)
 	}

@@ -19,10 +19,12 @@ import (
 	"magpie/internal/judgestore"
 	"magpie/internal/platform/pg"
 	"magpie/internal/scrapestore"
+	"magpie/internal/searxng"
 	"magpie/internal/settings"
 	"magpie/internal/support"
 	workspaces "magpie/internal/workspace"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 
@@ -239,6 +241,19 @@ func logoutUser(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// searxngTargetNeedsValidation reports whether a settings save turns SearXNG on
+// or changes its target workspace or tags. Saves that leave them alone skip the
+// check, so a workspace that later gains a non-admin member cannot block
+// unrelated settings; the plugin re-checks the workspace before every run.
+func searxngTargetNeedsValidation(previous, next config.SearXNGPluginConfig) bool {
+	if !next.Enabled {
+		return false
+	}
+	return !previous.Enabled ||
+		previous.TargetWorkspaceID != next.TargetWorkspaceID ||
+		!slices.Equal(previous.AutoTagIDs, next.AutoTagIDs)
+}
+
 func saveSettings(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		writeError(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -247,7 +262,10 @@ func saveSettings(w http.ResponseWriter, r *http.Request) {
 
 	previousCfg := config.GetConfig()
 
+	// Clients that predate the SearXNG plugin omit plugins.searxng. Seed it so
+	// saving unrelated settings keeps the current plugin configuration.
 	var newConfig config.Config
+	newConfig.Plugins.SearXNG = previousCfg.Plugins.SearXNG.Clone()
 	if !decodeJSONBodyLimited(w, r, &newConfig, resolveJSONMaxBodyBytes()) {
 		return
 	}
@@ -256,6 +274,28 @@ func saveSettings(w http.ResponseWriter, r *http.Request) {
 	if err := newConfig.Plugins.IPGeolocation.Validate(); err != nil {
 		writeError(w, err.Error(), http.StatusBadRequest)
 		return
+	}
+	if err := newConfig.Plugins.SearXNG.Validate(); err != nil {
+		writeError(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if searxngTargetNeedsValidation(previousCfg.Plugins.SearXNG, newConfig.Plugins.SearXNG) {
+		if err := searxng.NewStore(pg.DB).ValidateTargetWorkspace(
+			r.Context(),
+			newConfig.Plugins.SearXNG.TargetWorkspaceID,
+			newConfig.Plugins.SearXNG.AutoTagIDs,
+		); err != nil {
+			switch {
+			case errors.Is(err, searxng.ErrTargetWorkspaceRequired),
+				errors.Is(err, searxng.ErrTargetWorkspaceNotFound),
+				errors.Is(err, searxng.ErrTargetWorkspaceNotAdmin),
+				errors.Is(err, searxng.ErrTargetWorkspaceTagAbsent):
+				writeError(w, err.Error(), http.StatusBadRequest)
+			default:
+				writeError(w, "Could not validate SearXNG target workspace", http.StatusServiceUnavailable)
+			}
+			return
+		}
 	}
 	blockedSet := config.NewWebsiteBlocklistSet(newConfig.WebsiteBlacklist)
 
@@ -277,6 +317,11 @@ func saveSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if blockedLookup := config.FindBlockedURLs([]string{newConfig.Checker.IpLookup}, blockedSet); len(blockedLookup) > 0 {
 		blocked["ip_lookup"] = dedupe(blockedLookup)
+	}
+	if baseURL := strings.TrimSpace(newConfig.Plugins.SearXNG.BaseURL); baseURL != "" {
+		if blockedBase := config.FindBlockedURLs([]string{baseURL}, blockedSet); len(blockedBase) > 0 {
+			blocked["searxng_base_url"] = dedupe(blockedBase)
+		}
 	}
 	unsafeOutbound := make(map[string][]string)
 	if invalidSources := findUnsafeOutboundURLs(r.Context(), newConfig.BlacklistSources); len(invalidSources) > 0 {

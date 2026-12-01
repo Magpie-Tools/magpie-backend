@@ -101,6 +101,7 @@ type PluginConfig struct {
 	GeoLite       GeoLitePluginConfig       `json:"geolite"`
 	AbuseIPDB     AbuseIPDBPluginConfig     `json:"abuseipdb"`
 	IPGeolocation IPGeolocationPluginConfig `json:"ipgeolocation"`
+	SearXNG       SearXNGPluginConfig       `json:"searxng"`
 }
 
 type GeoLitePluginConfig struct {
@@ -268,6 +269,9 @@ func applyConfigUpdate(newConfig Config, opts configUpdateOptions) error {
 	if err := newConfig.Plugins.IPGeolocation.Validate(); err != nil {
 		return err
 	}
+	if err := newConfig.Plugins.SearXNG.Validate(); err != nil {
+		return err
+	}
 	newConfig.WebsiteBlacklist = NormalizeWebsiteBlacklist(newConfig.WebsiteBlacklist)
 
 	var errs []error
@@ -359,6 +363,7 @@ func applyConfigUpdate(newConfig Config, opts configUpdateOptions) error {
 
 func normalizeThreadSettings(cfg *Config) {
 	normalizeIPGeolocation(&cfg.Plugins.IPGeolocation)
+	normalizeSearXNG(&cfg.Plugins.SearXNG)
 	checkerThreads := cfg.Checker.Threads
 	checkerMaxThreads := cfg.Checker.MaxThreads
 	cfg.Checker.Threads = clampThreadCount(checkerThreads)
