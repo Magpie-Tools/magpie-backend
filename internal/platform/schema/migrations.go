@@ -65,6 +65,8 @@ func DefaultMigrations() []any {
 		domain.UserScrapeSite{},
 		domain.ScrapeSourceTag{},
 		domain.ProxyScrapeSite{},
+		domain.SearXNGState{},
+		domain.SearXNGDiscoveredSource{},
 		domain.Protocol{},
 		domain.DashboardSnapshot{},
 	}

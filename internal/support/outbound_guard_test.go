@@ -121,3 +121,35 @@ func TestValidateOutboundIPLiteral_AllowsPrivateWhenEgressOverrideEnabled(t *tes
 		t.Fatalf("ValidateOutboundIPLiteral should allow private ip with override: %v", err)
 	}
 }
+
+func TestValidatePublicOutboundIPLiteral_BlocksAzureWireServer(t *testing.T) {
+	t.Setenv("ALLOW_PRIVATE_NETWORK_EGRESS", "true")
+	if err := ValidatePublicOutboundIPLiteral("168.63.129.16"); err == nil {
+		t.Fatal("Azure WireServer address passed the public-only guard")
+	}
+}
+
+func TestOutboundGuardKeepsAbsoluteDNSNamesAbsolute(t *testing.T) {
+	parsed, err := parseOutboundHTTPURL("https://Example.COM./list.txt")
+	if err != nil || parsed.Host != "example.com." {
+		t.Fatalf("parsed host = %v, %v; want example.com.", parsed, err)
+	}
+	if parsed, err := parseOutboundHTTPURL("http://93.184.216.34./list.txt"); err != nil || parsed.Host != "93.184.216.34" {
+		t.Fatalf("IP literal host = %v, %v; want 93.184.216.34", parsed, err)
+	}
+
+	var looked string
+	resolver := fakeNetIPResolver{lookup: func(_ context.Context, _ string, host string) ([]netip.Addr, error) {
+		looked = host
+		return []netip.Addr{netip.MustParseAddr("93.184.216.34")}, nil
+	}}
+	if _, err := resolveAllowedOutboundIPs(context.Background(), "example.com.", resolver); err != nil || looked != "example.com." {
+		t.Fatalf("resolved %q (err %v), want the absolute name example.com.", looked, err)
+	}
+	if _, err := resolveAllowedOutboundIPs(context.Background(), "example.com\u3002", resolver); err != nil || looked != "example.com." {
+		t.Fatalf("resolved %q (err %v), want the absolute name example.com. for an ideographic full stop", looked, err)
+	}
+	if _, err := resolveAllowedOutboundIPs(context.Background(), "example.com", resolver); err != nil || looked != "example.com" {
+		t.Fatalf("resolved %q (err %v), want the relative name example.com", looked, err)
+	}
+}

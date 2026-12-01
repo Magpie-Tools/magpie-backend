@@ -1,8 +1,10 @@
 package scraper
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"magpie/internal/config"
 	"magpie/internal/support"
 	"net/http"
@@ -18,7 +20,8 @@ type robotsCacheEntry struct {
 }
 
 const (
-	robotsCacheTTL = time.Hour
+	robotsCacheTTL         = time.Hour
+	maxRobotsResponseBytes = 512 << 10 // 512 KiB per RFC 9309
 )
 
 var robotsCache = support.NewExpiryCache[string, robotsCacheEntry](2_000)
@@ -29,14 +32,42 @@ type RobotsCheckResult struct {
 }
 
 func CheckRobotsAllowance(targetURL string, timeout time.Duration) (RobotsCheckResult, error) {
+	return checkRobotsAllowance(context.Background(), targetURL, timeout, false)
+}
+
+func CheckRobotsAllowanceContext(ctx context.Context, targetURL string, timeout time.Duration) (RobotsCheckResult, error) {
+	return checkRobotsAllowance(ctx, targetURL, timeout, false)
+}
+
+func CheckRobotsAllowanceStrictPublic(targetURL string, timeout time.Duration) (RobotsCheckResult, error) {
+	return checkRobotsAllowance(context.Background(), targetURL, timeout, true)
+}
+
+func CheckRobotsAllowanceStrictPublicContext(ctx context.Context, targetURL string, timeout time.Duration) (RobotsCheckResult, error) {
+	return checkRobotsAllowance(ctx, targetURL, timeout, true)
+}
+
+func checkRobotsAllowance(ctx context.Context, targetURL string, timeout time.Duration, strictPublic bool) (RobotsCheckResult, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := ctx.Err(); err != nil {
+		return RobotsCheckResult{Allowed: true}, err
+	}
 	if config.IsWebsiteBlocked(targetURL) {
 		return RobotsCheckResult{Allowed: false}, fmt.Errorf("website is blocked: %s", targetURL)
 	}
 
-	validationCtx, cancel := context.WithTimeout(context.Background(), effectiveRobotsTimeout(timeout))
+	validationCtx, cancel := context.WithTimeout(ctx, effectiveRobotsTimeout(timeout))
 	defer cancel()
-	if _, err := support.ValidateOutboundHTTPURLContext(validationCtx, targetURL); err != nil {
-		return RobotsCheckResult{Allowed: false}, fmt.Errorf("unsafe robots target: %w", err)
+	if strictPublic {
+		if _, err := support.ValidatePublicOutboundHTTPURLContext(validationCtx, targetURL); err != nil {
+			return RobotsCheckResult{Allowed: false}, fmt.Errorf("unsafe robots target: %w", err)
+		}
+	} else {
+		if _, err := support.ValidateOutboundHTTPURLContext(validationCtx, targetURL); err != nil {
+			return RobotsCheckResult{Allowed: false}, fmt.Errorf("unsafe robots target: %w", err)
+		}
 	}
 
 	parsed, err := url.Parse(targetURL)
@@ -49,7 +80,7 @@ func CheckRobotsAllowance(targetURL string, timeout time.Duration) (RobotsCheckR
 
 	robotsTimeout := effectiveRobotsTimeout(timeout)
 
-	entry, fetchErr := loadRobotsEntry(parsed, robotsTimeout)
+	entry, fetchErr := loadRobotsEntry(ctx, parsed, robotsTimeout, strictPublic)
 	if fetchErr != nil {
 		return RobotsCheckResult{Allowed: true}, fetchErr
 	}
@@ -76,14 +107,14 @@ func CheckRobotsAllowance(targetURL string, timeout time.Duration) (RobotsCheckR
 	}, nil
 }
 
-func loadRobotsEntry(parsed *url.URL, timeout time.Duration) (robotsCacheEntry, error) {
-	key := robotsCacheKey(parsed)
+func loadRobotsEntry(ctx context.Context, parsed *url.URL, timeout time.Duration, strictPublic bool) (robotsCacheEntry, error) {
+	key := robotsCacheKey(parsed, strictPublic)
 
 	if entry, ok := getCachedRobotsEntry(key); ok {
 		return entry, nil
 	}
 
-	entry, err := fetchRobotsEntry(parsed, timeout)
+	entry, err := fetchRobotsEntry(ctx, parsed, timeout, strictPublic)
 	if err != nil {
 		return entry, err
 	}
@@ -101,19 +132,41 @@ func getCachedRobotsEntry(key string) (robotsCacheEntry, bool) {
 
 func PruneRobotsCache(now time.Time) { robotsCache.Prune(now) }
 
-func fetchRobotsEntry(parsed *url.URL, timeout time.Duration) (robotsCacheEntry, error) {
+func fetchRobotsEntry(ctx context.Context, parsed *url.URL, timeout time.Duration, strictPublic bool) (robotsCacheEntry, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
 	robotsURL := robotsURLFor(parsed)
 
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	reqCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, robotsURL, nil)
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodGet, robotsURL, nil)
 	if err != nil {
 		return robotsCacheEntry{}, err
 	}
 	req.Header.Set("User-Agent", scraperUserAgent)
 
 	client := support.NewRestrictedOutboundHTTPClient(timeout)
+	if strictPublic {
+		client = support.NewStrictPublicOutboundHTTPClient(timeout)
+	}
+	client.CheckRedirect = func(redirectReq *http.Request, via []*http.Request) error {
+		if len(via) >= 10 {
+			return fmt.Errorf("too many robots.txt redirects")
+		}
+		target := redirectReq.URL.String()
+		if config.IsWebsiteBlocked(target) {
+			return fmt.Errorf("robots.txt redirect blocked by website blacklist: %s", target)
+		}
+		if strictPublic {
+			_, err := support.ValidatePublicOutboundHTTPURLContext(redirectReq.Context(), target)
+			return err
+		}
+		_, err := support.ValidateOutboundHTTPURLContext(redirectReq.Context(), target)
+		return err
+	}
+
 	resp, err := client.Do(req)
 	if err != nil {
 		return robotsCacheEntry{}, err
@@ -124,7 +177,20 @@ func fetchRobotsEntry(parsed *url.URL, timeout time.Duration) (robotsCacheEntry,
 		return robotsCacheEntry{}, nil
 	}
 
-	data, err := robotstxt.FromResponse(resp)
+	// Per RFC 9309 §2.5, enforce the 512 KiB parsing ceiling by evaluating the
+	// bounded prefix rather than discarding directives on overflow.
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxRobotsResponseBytes+1))
+	if err != nil {
+		return robotsCacheEntry{}, err
+	}
+	if len(body) > maxRobotsResponseBytes {
+		body = body[:maxRobotsResponseBytes]
+		if lastNL := bytes.LastIndexByte(body, '\n'); lastNL >= 0 {
+			body = body[:lastNL]
+		}
+	}
+
+	data, err := robotstxt.FromStatusAndBytes(resp.StatusCode, body)
 	if err != nil {
 		return robotsCacheEntry{}, err
 	}
@@ -132,12 +198,16 @@ func fetchRobotsEntry(parsed *url.URL, timeout time.Duration) (robotsCacheEntry,
 	return robotsCacheEntry{data: data}, nil
 }
 
-func robotsCacheKey(parsed *url.URL) string {
+func robotsCacheKey(parsed *url.URL, strictPublic bool) string {
 	scheme := parsed.Scheme
 	if scheme == "" {
 		scheme = "https"
 	}
-	return fmt.Sprintf("%s://%s", scheme, parsed.Host)
+	policy := "relaxed"
+	if strictPublic {
+		policy = "strict"
+	}
+	return fmt.Sprintf("%s:%s://%s", policy, scheme, parsed.Host)
 }
 
 func robotsURLFor(parsed *url.URL) string {

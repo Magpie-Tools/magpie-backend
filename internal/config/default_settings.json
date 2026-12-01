@@ -105,6 +105,27 @@
       "include_security": false,
       "daily_credit_limit": 300,
       "cache_hours": 168
+    },
+    "searxng": {
+      "enabled": false,
+      "base_url": "",
+      "target_workspace_id": 0,
+      "queries": [
+        "\"raw.githubusercontent.com\" \"proxy\" \"txt\" http OR socks5",
+        "site:github.com \"proxy list\" \"http.txt\" OR \"socks5.txt\"",
+        "site:gist.github.com \"proxy\" \"http\" OR \"socks5\""
+      ],
+      "engines": [],
+      "time_range": "week",
+      "pages_per_query": 1,
+      "interval_minutes": 360,
+      "max_active_sources": 100,
+      "max_new_sources_per_run": 20,
+      "prune_empty_failures": 3,
+      "prune_after_hours": 48,
+      "cooldown_hours": 168,
+      "auto_tag_ids": [],
+      "request_timeout_ms": 15000
     }
   },
 
