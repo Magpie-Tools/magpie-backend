@@ -12,7 +12,6 @@ import (
 	"magpie/internal/platform/pg"
 
 	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 	"gorm.io/gorm/logger"
 )
 
@@ -144,7 +143,9 @@ func TestProxyReimportCredentialUpdateIsScopedPostgres(t *testing.T) {
 	changed := saved[0]
 	changed.Username, changed.Password = "changed", "changed-secret"
 	if err := db.Transaction(func(tx *gorm.DB) error {
-		return createWorkspaceAssociations(tx, []domain.Proxy{changed}, a.ID, map[string]managedProxyStatePlan{string(changed.Hash): {State: domain.ManagedProxyStateActive}})
+		plans := map[string]managedProxyStatePlan{string(changed.Hash): {State: domain.ManagedProxyStateActive}}
+		_, err := createWorkspaceAssociations(tx, []domain.Proxy{changed}, a.ID, plans, plans)
+		return err
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -173,16 +174,17 @@ func TestProxyReimportDoesNotResurrectConcurrentDeletionPostgres(t *testing.T) {
 	probe, continueImport := make(chan struct{}), make(chan struct{})
 	var once sync.Once
 	unblock := func() { once.Do(func() { close(continueImport) }) }
-	if err := db.Callback().Create().After("gorm:create").Register("test:reimport_delete_between_statements", func(tx *gorm.DB) {
-		conflict, ok := tx.Statement.Clauses["ON CONFLICT"].Expression.(clause.OnConflict)
-		if tx.Statement.Table == "user_proxies" && ok && conflict.DoNothing {
+	// A fully managed reimport issues no managed-row insert; pause it at the
+	// credentials update, after planning observed the management.
+	if err := db.Callback().Raw().Before("gorm:raw").Register("test:reimport_delete_between_statements", func(tx *gorm.DB) {
+		if strings.Contains(tx.Statement.SQL.String(), "UPDATE user_proxies AS managed") {
 			close(probe)
 			<-continueImport
 		}
 	}); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = db.Callback().Create().Remove("test:reimport_delete_between_statements") })
+	t.Cleanup(func() { _ = db.Callback().Raw().Remove("test:reimport_delete_between_statements") })
 	done := make(chan error, 1)
 	go func() { _, err := InsertAndGetProxiesWithWorkspace(input, w.ID); done <- err }()
 	joined := false
