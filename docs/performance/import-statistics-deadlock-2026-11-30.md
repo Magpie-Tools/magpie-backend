@@ -72,3 +72,26 @@ once, and the original failure rate was one in 3,601, so the load test alone
 is weak evidence. The tests in `internal/database/import_lock_order_postgres_test.go`
 reproduce the lock conflict deterministically: on `main` both import and
 statistics overlap tests block until their timeout.
+
+## 24-hour release gate
+
+The same gate in release mode passed on the branch (image `fb2308b`, harness
+`magpie@dbbd538`) from 1 December 2026 01:29 UTC to 2 December 02:29 UTC: a
+30-minute read suite, a 30-minute write suite and a 24-hour mixed soak, on the
+stack described above.
+
+| Suite | Requests | p95 | Maximum | Invalid responses | Dropped iterations |
+| --- | --- | --- | --- | --- | --- |
+| Read, five scenarios | 117,004 | 4.0–7.0 ms | 47 ms | 0 | 0 |
+| Write | 3,600 | 34.5 ms | 51 ms | 0 | 0 |
+| Soak reads (page, viewer, check history) | 2,764,803 | 5.6–6.5 ms | 32 ms | 0 | 0 |
+| Soak imports | 86,401 | 24.6 ms | 776 ms | 0 | 0 |
+
+Backend memory stayed between 32 and 37 MB across 150 ten-minute samples, with
+no restart, no out-of-memory kill, no backend error and no PostgreSQL deadlock.
+The proxy queue did not grow, the database grew by 36 MB, and no statistics were
+dropped. Checker load was light: the run started an hour after the monthly
+allowance period reset, so check cadence was spread over the whole month and
+the database gained only 16,644 statistics rows. The 30-minute load test above
+ran on the last day of a period, when cadence is compressed, and wrote about
+68,000 rows in 65 minutes.
