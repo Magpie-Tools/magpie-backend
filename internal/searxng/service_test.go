@@ -783,6 +783,14 @@ func TestServiceRunNow_NeverPrunesAManualResubscription(t *testing.T) {
 func TestServiceTriggerRun_RunsInTheBackgroundWhileRunIsActive(t *testing.T) {
 	t.Setenv("ALLOW_PRIVATE_NETWORK_EGRESS", "false")
 	db := testdb.OpenSQLite(t)
+	// The test reads the status while the run writes. Shared-cache SQLite fails
+	// such a read or write at once, whatever the busy timeout, so both sides
+	// take turns on one connection.
+	sqlDB, err := db.DB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sqlDB.SetMaxOpenConns(1)
 	_, ws := seedUserAndWorkspace(t, db, "admin@example.test", "admin", "Admin Pool")
 
 	cfg := defaultTestConfig(ws.ID)
