@@ -62,10 +62,13 @@ func TestDashboardSnapshotSchemaPostgres(t *testing.T) {
 		CreatedRecently  bool
 		LeaseIndexExists bool
 	}
+	// The index lookup stays inside this test's schema. Filtering pg_indexes by
+	// name reads same-named indexes in every schema, and fails when a test in
+	// another package drops its schema at that moment.
 	if err := db.Raw(`SELECT failure_count, COALESCE(next_eligible_at <= now(), true) AS eligible,
 		created_at > now() - interval '1 minute' AS created_recently,
-		EXISTS (SELECT 1 FROM pg_indexes WHERE tablename = 'dashboard_snapshots' AND indexname = 'idx_dashboard_snapshots_lease_until'
-			AND indexdef LIKE '%WHERE (lease_until IS NOT NULL)%') AS lease_index_exists
+		COALESCE(pg_get_indexdef(to_regclass('idx_dashboard_snapshots_lease_until'))
+			LIKE '%.dashboard_snapshots %WHERE (lease_until IS NOT NULL)', false) AS lease_index_exists
 		FROM dashboard_snapshots WHERE workspace_id = ?`, workspace.ID).Scan(&row).Error; err != nil {
 		t.Fatal(err)
 	}
