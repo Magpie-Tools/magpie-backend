@@ -1,6 +1,7 @@
 package config
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
@@ -12,8 +13,8 @@ import (
 )
 
 const (
-	DefaultSearXNGTimeRange           = "week"
-	DefaultSearXNGPagesPerQuery       = 1
+	DefaultSearXNGTimeRange           = ""
+	DefaultSearXNGPagesPerQuery       = 2
 	DefaultSearXNGIntervalMinutes     = 360
 	DefaultSearXNGMaxActiveSources    = 100
 	DefaultSearXNGMaxNewSourcesPerRun = 20
@@ -21,6 +22,7 @@ const (
 	DefaultSearXNGPruneAfterHours     = 48
 	DefaultSearXNGCooldownHours       = 168
 	DefaultSearXNGRequestTimeoutMS    = 15000
+	DefaultSearXNGRespectRobots       = true
 
 	minSearXNGIntervalMinutes  = 15
 	maxSearXNGIntervalMinutes  = 10080
@@ -55,13 +57,16 @@ type SearXNGPluginConfig struct {
 	CooldownHours       uint32   `json:"cooldown_hours"`
 	AutoTagIDs          []uint64 `json:"auto_tag_ids"`
 	RequestTimeoutMS    uint32   `json:"request_timeout_ms"`
+	RespectRobots       bool     `json:"respect_robots_txt"`
 }
 
 func DefaultSearXNGQueries() []string {
 	return []string{
-		`"raw.githubusercontent.com" "proxy" "txt" http OR socks5`,
+		`site:raw.githubusercontent.com "http.txt" OR "socks5.txt" OR "socks4.txt" proxy`,
 		`site:github.com "proxy list" "http.txt" OR "socks5.txt"`,
+		`site:github.com inurl:/blob/ "proxies.txt" OR "http.txt" OR "socks5.txt" proxy`,
 		`site:gist.github.com "proxy" "http" OR "socks5"`,
+		`site:gitlab.com "proxy" "http.txt" OR "socks5.txt" OR "proxies.txt"`,
 	}
 }
 
@@ -323,6 +328,28 @@ func normalizeSearXNG(c *SearXNGPluginConfig) {
 	}
 	c.Engines = normalizeSearXNGStringList(c.Engines, true)
 	c.AutoTagIDs = normalizeSearXNGTagIDs(c.AutoTagIDs)
+}
+
+// applySearXNGLegacyDefaults restores boolean defaults that cannot be
+// distinguished from the zero value when loading an older settings file or
+// Redis snapshot that predates respect_robots_txt.
+func applySearXNGLegacyDefaults(raw []byte, cfg *SearXNGPluginConfig) {
+	if cfg == nil || len(raw) == 0 {
+		return
+	}
+	var partial struct {
+		Plugins struct {
+			SearXNG *struct {
+				RespectRobots *bool `json:"respect_robots_txt"`
+			} `json:"searxng"`
+		} `json:"plugins"`
+	}
+	if err := json.Unmarshal(raw, &partial); err != nil {
+		return
+	}
+	if partial.Plugins.SearXNG == nil || partial.Plugins.SearXNG.RespectRobots == nil {
+		cfg.RespectRobots = DefaultSearXNGRespectRobots
+	}
 }
 
 func normalizeSearXNGStringList(values []string, lower bool) []string {

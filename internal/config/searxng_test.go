@@ -1,7 +1,9 @@
 package config
 
 import (
+	"encoding/json"
 	"net/netip"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -12,7 +14,8 @@ func TestSearXNGDefaultsAndValidation(t *testing.T) {
 	if cfg.Enabled {
 		t.Fatal("default config must be disabled")
 	}
-	if cfg.IntervalMinutes != DefaultSearXNGIntervalMinutes ||
+	if cfg.TimeRange != DefaultSearXNGTimeRange ||
+		cfg.IntervalMinutes != DefaultSearXNGIntervalMinutes ||
 		cfg.PagesPerQuery != DefaultSearXNGPagesPerQuery ||
 		cfg.MaxActiveSources != DefaultSearXNGMaxActiveSources ||
 		cfg.MaxNewSourcesPerRun != DefaultSearXNGMaxNewSourcesPerRun ||
@@ -20,11 +23,45 @@ func TestSearXNGDefaultsAndValidation(t *testing.T) {
 		cfg.PruneAfterHours != DefaultSearXNGPruneAfterHours ||
 		cfg.CooldownHours != DefaultSearXNGCooldownHours ||
 		cfg.RequestTimeoutMS != DefaultSearXNGRequestTimeoutMS ||
-		len(cfg.Queries) == 0 {
+		!slices.Equal(cfg.Queries, DefaultSearXNGQueries()) {
 		t.Fatalf("unexpected defaults: %+v", cfg)
 	}
 	if err := cfg.Validate(); err != nil {
 		t.Fatalf("normalized default config failed validation: %v", err)
+	}
+
+	// Embedded default_settings.json must stay aligned with Go defaults.
+	var embedded Config
+	if err := json.Unmarshal(defaultConfig, &embedded); err != nil {
+		t.Fatalf("unmarshal default_settings.json: %v", err)
+	}
+	if embedded.Plugins.SearXNG.TimeRange != DefaultSearXNGTimeRange ||
+		embedded.Plugins.SearXNG.PagesPerQuery != DefaultSearXNGPagesPerQuery ||
+		embedded.Plugins.SearXNG.RespectRobots != DefaultSearXNGRespectRobots ||
+		!slices.Equal(embedded.Plugins.SearXNG.Queries, DefaultSearXNGQueries()) {
+		t.Fatalf("default_settings.json searxng defaults drift from Go defaults: %+v", embedded.Plugins.SearXNG)
+	}
+
+	// Legacy payloads without respect_robots_txt must default it to true,
+	// while explicit false values must be preserved.
+	var legacyMissing Config
+	legacyRaw := []byte(`{"plugins":{"searxng":{"enabled":true,"base_url":"http://searxng:8080"}}}`)
+	if err := json.Unmarshal(legacyRaw, &legacyMissing); err != nil {
+		t.Fatal(err)
+	}
+	applyLegacyDefaults(legacyRaw, &legacyMissing)
+	if !legacyMissing.Plugins.SearXNG.RespectRobots {
+		t.Fatal("missing respect_robots_txt in legacy config should default to true")
+	}
+
+	var explicitFalse Config
+	falseRaw := []byte(`{"plugins":{"searxng":{"enabled":true,"base_url":"http://searxng:8080","respect_robots_txt":false}}}`)
+	if err := json.Unmarshal(falseRaw, &explicitFalse); err != nil {
+		t.Fatal(err)
+	}
+	applyLegacyDefaults(falseRaw, &explicitFalse)
+	if explicitFalse.Plugins.SearXNG.RespectRobots {
+		t.Fatal("explicit respect_robots_txt=false was overwritten by legacy defaults")
 	}
 
 	// Zero-value config (e.g., from an older settings payload) must validate when disabled.

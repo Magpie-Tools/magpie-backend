@@ -3,8 +3,9 @@ package domain
 import "time"
 
 const (
-	SearXNGSourceStatusActive = "active"
-	SearXNGSourceStatusPruned = "pruned"
+	SearXNGSourceStatusActive   = "active"
+	SearXNGSourceStatusPruned   = "pruned"
+	SearXNGSourceStatusRejected = "rejected"
 )
 
 // SearXNGState stores the singleton operational status and scheduling cursor
@@ -28,9 +29,11 @@ type SearXNGState struct {
 func (SearXNGState) TableName() string { return "searxng_states" }
 
 // SearXNGDiscoveredSource records provenance, scrape-failure streaks, and
-// re-discovery cooldowns for URLs automatically subscribed by the SearXNG
-// plugin. Manually added workspace scrape sources have no row here and are
-// never pruned by the plugin.
+// re-discovery cooldowns for URLs evaluated or automatically subscribed by the
+// SearXNG plugin. Rejected candidates (failed pre-subscription probe or
+// unexpandable repositories) store cooldowns with Status="rejected" and
+// ScrapeSiteID=nil. Manually added workspace scrape sources have no row here
+// and are never pruned by the plugin.
 type SearXNGDiscoveredSource struct {
 	ID                      uint64     `gorm:"primaryKey;autoIncrement" json:"id"`
 	WorkspaceID             uint       `gorm:"not null;uniqueIndex:idx_searxng_discovered_ws_url,priority:1;index:idx_searxng_discovered_ws_status,priority:1" json:"workspace_id"`
