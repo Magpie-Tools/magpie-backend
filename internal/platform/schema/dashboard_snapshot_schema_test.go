@@ -67,8 +67,12 @@ func TestDashboardSnapshotSchemaPostgres(t *testing.T) {
 	// another package drops its schema at that moment.
 	if err := db.Raw(`SELECT failure_count, COALESCE(next_eligible_at <= now(), true) AS eligible,
 		created_at > now() - interval '1 minute' AS created_recently,
-		COALESCE(pg_get_indexdef(to_regclass('idx_dashboard_snapshots_lease_until'))
-			LIKE '%.dashboard_snapshots %WHERE (lease_until IS NOT NULL)', false) AS lease_index_exists
+		COALESCE((
+			SELECT pg_get_expr(indpred, indrelid) = '(lease_until IS NOT NULL)'
+			FROM pg_index
+			WHERE indexrelid = to_regclass('idx_dashboard_snapshots_lease_until')
+				AND indrelid = 'dashboard_snapshots'::regclass
+		), false) AS lease_index_exists
 		FROM dashboard_snapshots WHERE workspace_id = ?`, workspace.ID).Scan(&row).Error; err != nil {
 		t.Fatal(err)
 	}
