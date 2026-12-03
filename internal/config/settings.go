@@ -517,6 +517,7 @@ func applyLegacyDefaults(raw []byte, cfg *Config) {
 	if cfg.Plugins.AbuseIPDB.MaxAgeInDays == 0 {
 		cfg.Plugins.AbuseIPDB.MaxAgeInDays = 30
 	}
+	applySearXNGLegacyDefaults(raw, &cfg.Plugins.SearXNG)
 }
 
 func ensureSettingsStoragePermissions() error {

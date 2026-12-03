@@ -111,13 +111,15 @@
       "base_url": "",
       "target_workspace_id": 0,
       "queries": [
-        "\"raw.githubusercontent.com\" \"proxy\" \"txt\" http OR socks5",
+        "site:raw.githubusercontent.com \"http.txt\" OR \"socks5.txt\" OR \"socks4.txt\" proxy",
         "site:github.com \"proxy list\" \"http.txt\" OR \"socks5.txt\"",
-        "site:gist.github.com \"proxy\" \"http\" OR \"socks5\""
+        "site:github.com inurl:/blob/ \"proxies.txt\" OR \"http.txt\" OR \"socks5.txt\" proxy",
+        "site:gist.github.com \"proxy\" \"http\" OR \"socks5\"",
+        "site:gitlab.com \"proxy\" \"http.txt\" OR \"socks5.txt\" OR \"proxies.txt\""
       ],
       "engines": [],
-      "time_range": "week",
-      "pages_per_query": 1,
+      "time_range": "",
+      "pages_per_query": 2,
       "interval_minutes": 360,
       "max_active_sources": 100,
       "max_new_sources_per_run": 20,
@@ -125,7 +127,8 @@
       "prune_after_hours": 48,
       "cooldown_hours": 168,
       "auto_tag_ids": [],
-      "request_timeout_ms": 15000
+      "request_timeout_ms": 15000,
+      "respect_robots_txt": true
     }
   },
 

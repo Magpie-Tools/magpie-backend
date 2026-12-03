@@ -92,7 +92,14 @@ func (running *Runtime) setup(ctx context.Context) error {
 	}
 	running.dashboards = dashboard.NewService(db, dashboard.ConfigFromEnv())
 	running.producers.start(running.dashboards.Run)
-	running.searxng = searxng.NewService(db)
+	running.searxng = searxng.NewService(db, searxng.ServiceOptions{
+		Prober: searxng.NewHTTPProber(searxng.HTTPProberOptions{
+			CheckRobots: func(ctx context.Context, targetURL string, timeout time.Duration) (bool, bool, error) {
+				res, err := scraper.CheckRobotsAllowanceStrictPublicContext(ctx, targetURL, timeout)
+				return res.Allowed, res.RobotsFound, err
+			},
+		}),
+	})
 	config.OnConfigApplied(running.searxng.NotifyConfigChanged)
 	if err := ctx.Err(); err != nil {
 		return err

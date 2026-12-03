@@ -3,6 +3,8 @@ package searxng
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -14,6 +16,18 @@ import (
 	"magpie/internal/domain"
 	testdb "magpie/internal/testkit/db"
 )
+
+type acceptAllProber struct{}
+
+func (acceptAllProber) Probe(_ context.Context, _ ProbeRequest) ProbeResult {
+	return ProbeResult{Accepted: true, ProxyCount: 10, UniqueIPs: 10}
+}
+
+type noopExpander struct{}
+
+func (noopExpander) Expand(_ context.Context, _ ExpandTarget) (ExpandResult, error) {
+	return ExpandResult{}, nil
+}
 
 type fakeSearchClient struct {
 	mu      sync.Mutex
@@ -219,8 +233,10 @@ func TestServiceRun_DisabledHasZeroLeaderOrClientActivityAndWakesOnEnable(t *tes
 	}
 
 	svc := NewService(db, ServiceOptions{
-		Client:  client,
-		Sources: newDBSourceManager(t, db),
+		Client:   client,
+		Expander: noopExpander{},
+		Prober:   acceptAllProber{},
+		Sources:  newDBSourceManager(t, db),
 		ConfigFunc: func() config.SearXNGPluginConfig {
 			cfgMu.Lock()
 			defer cfgMu.Unlock()
@@ -410,6 +426,8 @@ func TestServiceRunNow_DiscoversNormalizesPreservesManualAndRespectsCaps(t *test
 
 	svc := NewService(db, ServiceOptions{
 		Client:      client,
+		Expander:    noopExpander{},
+		Prober:      acceptAllProber{},
 		Sources:     sourcesMgr,
 		ConfigFunc:  func() config.SearXNGPluginConfig { return cfg },
 		Now:         func() time.Time { return now },
@@ -476,6 +494,8 @@ func TestServiceRunNow_PrunesEmptyAndZeroAliveSourcesAndRespectsCooldown(t *test
 
 	svc := NewService(db, ServiceOptions{
 		Client:      client,
+		Expander:    noopExpander{},
+		Prober:      acceptAllProber{},
 		Sources:     sourcesMgr,
 		ConfigFunc:  func() config.SearXNGPluginConfig { return cfg },
 		Now:         func() time.Time { return currentTime },
@@ -604,6 +624,8 @@ func TestServiceRunNow_RollsBackSubscriptionsWhenQueueFails(t *testing.T) {
 
 	svc := NewService(db, ServiceOptions{
 		Client:      client,
+		Expander:    noopExpander{},
+		Prober:      acceptAllProber{},
 		Sources:     sourcesMgr,
 		ConfigFunc:  func() config.SearXNGPluginConfig { return cfg },
 		RunWithLock: immediateLock,
@@ -635,6 +657,8 @@ func TestServiceRunNow_RespectsManualDeletionWithCooldown(t *testing.T) {
 	}
 	svc := NewService(db, ServiceOptions{
 		Client:      client,
+		Expander:    noopExpander{},
+		Prober:      acceptAllProber{},
 		Sources:     newDBSourceManager(t, db),
 		ConfigFunc:  func() config.SearXNGPluginConfig { return cfg },
 		Now:         func() time.Time { return now },
@@ -675,6 +699,8 @@ func TestServiceRunNow_ConcurrentRunReturnsConflict(t *testing.T) {
 
 	svc := NewService(db, ServiceOptions{
 		Client:      client,
+		Expander:    noopExpander{},
+		Prober:      acceptAllProber{},
 		Sources:     newDBSourceManager(t, db),
 		ConfigFunc:  func() config.SearXNGPluginConfig { return cfg },
 		RunWithLock: immediateLock,
@@ -711,6 +737,8 @@ func TestServiceRunNow_NeverPrunesAManualResubscription(t *testing.T) {
 	}
 	svc := NewService(db, ServiceOptions{
 		Client:      client,
+		Expander:    noopExpander{},
+		Prober:      acceptAllProber{},
 		Sources:     newDBSourceManager(t, db),
 		ConfigFunc:  func() config.SearXNGPluginConfig { return cfg },
 		Now:         func() time.Time { return now },
@@ -770,6 +798,8 @@ func TestServiceTriggerRun_RunsInTheBackgroundWhileRunIsActive(t *testing.T) {
 	}
 	svc := NewService(db, ServiceOptions{
 		Client:     client,
+		Expander:   noopExpander{},
+		Prober:     acceptAllProber{},
 		Sources:    newDBSourceManager(t, db),
 		ConfigFunc: func() config.SearXNGPluginConfig { return cfg },
 		// Hold leadership without scheduling, so only the manual run searches.
@@ -846,8 +876,10 @@ func TestServiceRunNow_DiscardsResultsWhenRetargetedDuringSearch(t *testing.T) {
 		},
 	}
 	svc := NewService(db, ServiceOptions{
-		Client:  client,
-		Sources: newDBSourceManager(t, db),
+		Client:   client,
+		Expander: noopExpander{},
+		Prober:   acceptAllProber{},
+		Sources:  newDBSourceManager(t, db),
 		ConfigFunc: func() config.SearXNGPluginConfig {
 			cfgMu.Lock()
 			defer cfgMu.Unlock()
@@ -910,5 +942,275 @@ func TestServiceCleanupOrphans_RequeuesSitesThatGainedASubscriber(t *testing.T) 
 	}
 	if len(remaining) != 2 || remaining[0] != revived.ID || remaining[1] != recreated.ID {
 		t.Fatalf("scrape sites after cleanup = %v, want %d and %d", remaining, revived.ID, recreated.ID)
+	}
+}
+
+func TestServiceRunNow_ExpandsReposProbesProxiesAndCoolsDownRejections(t *testing.T) {
+	t.Setenv("ALLOW_PRIVATE_NETWORK_EGRESS", "false")
+	db := testdb.OpenSQLite(t)
+	_, ws := seedUserAndWorkspace(t, db, "admin@example.test", "admin", "Admin Discovery")
+
+	var (
+		mu             sync.Mutex
+		flakyRecovered bool
+		hitsByPath     = map[string]int{}
+	)
+	recordHit := func(key string) {
+		mu.Lock()
+		hitsByPath[key]++
+		mu.Unlock()
+	}
+	getHits := func(key string) int {
+		mu.Lock()
+		defer mu.Unlock()
+		return hitsByPath[key]
+	}
+
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		origHost := r.Header.Get("X-Original-Host")
+		key := origHost + r.URL.Path
+		recordHit(key)
+
+		switch origHost {
+		case "api.github.com":
+			w.Header().Set("Content-Type", "application/json")
+			switch r.URL.Path {
+			case "/repos/org/free-proxies/contents":
+				_, _ = w.Write([]byte(`[
+					{"name":"proxies","path":"proxies","type":"dir","url":"https://api.github.com/repos/org/free-proxies/contents/proxies?ref=main","html_url":"https://github.com/org/free-proxies/tree/main/proxies"}
+				]`))
+			case "/repos/org/free-proxies/git/trees/main":
+				_, _ = w.Write([]byte(`{"tree":[
+					{"path":"proxies/all.txt","type":"blob","size":1024},
+					{"path":"proxies/http.txt","type":"blob","size":1024},
+					{"path":"proxies/proxies.json","type":"blob","size":1024},
+					{"path":"proxies/stats.json","type":"blob","size":128},
+					{"path":"proxies/countries/US.txt","type":"blob","size":256}
+				]}`))
+			case "/repos/org/code-only/contents":
+				_, _ = w.Write([]byte(`[
+					{"name":"README.md","path":"README.md","type":"file","size":100,"url":"https://api.github.com/repos/org/code-only/contents/README.md?ref=main","download_url":"https://raw.githubusercontent.com/org/code-only/main/README.md"},
+					{"name":"main.go","path":"main.go","type":"file","size":200,"download_url":"https://raw.githubusercontent.com/org/code-only/main/main.go"}
+				]`))
+			case "/repos/org/code-only/git/trees/main":
+				_, _ = w.Write([]byte(`{"tree":[{"path":"README.md","type":"blob","size":100},{"path":"main.go","type":"blob","size":200}]}`))
+			default:
+				http.NotFound(w, r)
+			}
+		case "raw.githubusercontent.com":
+			switch r.URL.Path {
+			case "/org/free-proxies/main/proxies/all.txt", "/org/free-proxies/main/proxies/http.txt":
+				w.Header().Set("Content-Type", "text/plain")
+				_, _ = w.Write([]byte("45.10.20.1:8080\n45.10.20.2:3128\n45.10.20.3:1080\n"))
+			case "/org/free-proxies/main/proxies/proxies.json":
+				// Split JSON fields that Magpie's scraper cannot parse -> must fail probe.
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(`[{"ip":"45.10.20.1","port":8080}]`))
+			default:
+				http.NotFound(w, r)
+			}
+		case "vendor.example.org":
+			w.Header().Set("Content-Type", "text/html")
+			_, _ = w.Write([]byte(`<html><body><h1>API Reference</h1><p>Example: 192.0.2.1:8080 and 127.0.0.1:8080</p></body></html>`))
+		case "flaky.example.org":
+			mu.Lock()
+			recovered := flakyRecovered
+			mu.Unlock()
+			if !recovered {
+				http.Error(w, "temporarily unavailable", http.StatusServiceUnavailable)
+				return
+			}
+			w.Header().Set("Content-Type", "text/plain")
+			_, _ = w.Write([]byte("91.198.174.1:8080\n91.198.174.2:3128\n91.198.174.3:1080\n"))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer upstream.Close()
+
+	now := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
+	cfg := defaultTestConfig(ws.ID)
+	cfg.CooldownHours = 72
+	cfg.MaxActiveSources = 20
+	cfg.MaxNewSourcesPerRun = 10
+
+	routedClient := newRoutedHTTPClient(upstream)
+	expander := NewRepoExpander(RepoExpanderOptions{
+		HTTPClient: routedClient,
+		Now:        func() time.Time { return now },
+	})
+	expander.validateURL = nil
+
+	prober := NewHTTPProber(HTTPProberOptions{
+		HTTPClient: routedClient,
+	})
+	prober.validateURL = nil
+
+	searchClient := &fakeSearchClient{
+		handler: func(_ SearchRequest) (SearchResponse, error) {
+			return SearchResponse{
+				Results: []SearchResult{
+					{URL: "https://github.com/org/free-proxies"},
+					{URL: "https://vendor.example.org/docs/proxies"}, // filtered by URL path before probe
+					{URL: "https://vendor.example.org/landing"},      // probed -> 0 public proxies -> rejected
+					{URL: "https://github.com/org/code-only"},        // expanded -> 0 proxy files -> rejected
+					{URL: "https://flaky.example.org/list.txt"},      // probed -> 503 -> transient cooldown
+				},
+			}, nil
+		},
+	}
+
+	svc := NewService(db, ServiceOptions{
+		Client:      searchClient,
+		Expander:    expander,
+		Prober:      prober,
+		Sources:     newDBSourceManager(t, db),
+		ConfigFunc:  func() config.SearXNGPluginConfig { return cfg },
+		Now:         func() time.Time { return now },
+		RunWithLock: immediateLock,
+	})
+
+	// Run 1: expands free-proxies into all.txt + http.txt (accepted) and proxies.json (rejected);
+	// rejects vendor landing page, code-only repo, and flaky 503 source without subscribing them.
+	sum1, err := svc.RunNow(context.Background())
+	if err != nil {
+		t.Fatalf("Run 1 failed: %v", err)
+	}
+	if sum1.SourcesAdded != 2 || sum1.ActiveSources != 2 {
+		t.Fatalf("Run 1 summary = %+v, want 2 added and 2 active", sum1)
+	}
+	if getHits("vendor.example.org/docs/proxies") != 0 {
+		t.Fatal("docs path URL should be filtered out before probing")
+	}
+
+	var subs []domain.ScrapeSite
+	if err := db.Order("url ASC").Find(&subs).Error; err != nil {
+		t.Fatal(err)
+	}
+	if len(subs) != 2 ||
+		subs[0].URL != "https://raw.githubusercontent.com/org/free-proxies/main/proxies/all.txt" ||
+		subs[1].URL != "https://raw.githubusercontent.com/org/free-proxies/main/proxies/http.txt" {
+		t.Fatalf("subscribed sites = %+v, want only all.txt and http.txt", subs)
+	}
+
+	status, err := svc.Status(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if status.ActiveDiscoveredSources != 2 || status.PrunedDiscoveredSources != 0 || status.InCooldownSources != 4 {
+		t.Fatalf("status after Run 1 = %+v, want active=2 pruned=0 cooldown=4", status)
+	}
+
+	// Run 2 (1 hour later): rejected candidates and unexpandable repo must stay in cooldown
+	// without triggering extra probes or GitHub API calls.
+	codeOnlyHitsBefore := getHits("api.github.com/repos/org/code-only/contents")
+	landingHitsBefore := getHits("vendor.example.org/landing")
+	flakyHitsBefore := getHits("flaky.example.org/list.txt")
+	now = now.Add(time.Hour)
+
+	sum2, err := svc.RunNow(context.Background())
+	if err != nil {
+		t.Fatalf("Run 2 failed: %v", err)
+	}
+	if sum2.SourcesAdded != 0 {
+		t.Fatalf("Run 2 added = %d, want 0", sum2.SourcesAdded)
+	}
+	if getHits("api.github.com/repos/org/code-only/contents") != codeOnlyHitsBefore {
+		t.Fatal("code-only repo was re-expanded during cooldown")
+	}
+	if getHits("vendor.example.org/landing") != landingHitsBefore {
+		t.Fatal("rejected landing page was re-probed during cooldown")
+	}
+	if getHits("flaky.example.org/list.txt") != flakyHitsBefore {
+		t.Fatal("transiently failed source was re-probed before transient cooldown elapsed")
+	}
+
+	// Run 3 (7 hours after Run 1): past 6h transient cooldown, still within 72h full cooldown.
+	// Flaky source recovers and is subscribed; permanent rejections remain skipped.
+	mu.Lock()
+	flakyRecovered = true
+	mu.Unlock()
+	now = now.Add(6 * time.Hour)
+
+	sum3, err := svc.RunNow(context.Background())
+	if err != nil {
+		t.Fatalf("Run 3 failed: %v", err)
+	}
+	if sum3.SourcesAdded != 1 || sum3.ActiveSources != 3 {
+		t.Fatalf("Run 3 summary = %+v, want flaky source added (1 added, 3 active)", sum3)
+	}
+	if getHits("vendor.example.org/landing") != landingHitsBefore {
+		t.Fatal("permanently rejected landing page was re-probed before 72h cooldown expired")
+	}
+}
+
+func TestServiceRunNow_RespectsRobotsSetting(t *testing.T) {
+	t.Setenv("ALLOW_PRIVATE_NETWORK_EGRESS", "false")
+	db := testdb.OpenSQLite(t)
+	_, ws := seedUserAndWorkspace(t, db, "admin@example.test", "admin", "Admin Robots")
+
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/robots.txt":
+			_, _ = w.Write([]byte("User-agent: *\nDisallow: /private-list.txt\n"))
+		case "/private-list.txt":
+			w.Header().Set("Content-Type", "text/plain")
+			_, _ = w.Write([]byte("45.10.20.1:8080\n45.10.20.2:3128\n45.10.20.3:1080\n"))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer upstream.Close()
+
+	cfg := defaultTestConfig(ws.ID)
+	cfg.RespectRobots = true
+	cfg.CooldownHours = 1
+	now := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
+
+	prober := NewHTTPProber(HTTPProberOptions{HTTPClient: newRoutedHTTPClient(upstream)})
+	prober.validateURL = nil
+
+	client := &fakeSearchClient{
+		handler: func(_ SearchRequest) (SearchResponse, error) {
+			return SearchResponse{
+				Results: []SearchResult{{URL: "https://robots.example.org/private-list.txt"}},
+			}, nil
+		},
+	}
+
+	svc := NewService(db, ServiceOptions{
+		Client:      client,
+		Expander:    noopExpander{},
+		Prober:      prober,
+		Sources:     newDBSourceManager(t, db),
+		ConfigFunc:  func() config.SearXNGPluginConfig { return cfg },
+		Now:         func() time.Time { return now },
+		RunWithLock: immediateLock,
+	})
+
+	sum1, err := svc.RunNow(context.Background())
+	if err != nil {
+		t.Fatalf("Run 1 failed: %v", err)
+	}
+	if sum1.SourcesAdded != 0 {
+		t.Fatalf("RespectRobots=true added %d sources, want 0", sum1.SourcesAdded)
+	}
+	var rejected domain.SearXNGDiscoveredSource
+	if err := db.Where("workspace_id = ? AND url = ?", ws.ID, "https://robots.example.org/private-list.txt").Take(&rejected).Error; err != nil {
+		t.Fatalf("load rejected row: %v", err)
+	}
+	if rejected.PruneReason != "probe_robots_blocked" {
+		t.Fatalf("rejected reason = %q, want probe_robots_blocked", rejected.PruneReason)
+	}
+
+	// After cooldown expires and admin disables RespectRobots, the source is accepted.
+	cfg.RespectRobots = false
+	now = now.Add(2 * time.Hour)
+	sum2, err := svc.RunNow(context.Background())
+	if err != nil {
+		t.Fatalf("Run 2 failed: %v", err)
+	}
+	if sum2.SourcesAdded != 1 || sum2.ActiveSources != 1 {
+		t.Fatalf("RespectRobots=false summary = %+v, want 1 added and 1 active", sum2)
 	}
 }

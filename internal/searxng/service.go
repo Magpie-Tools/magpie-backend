@@ -24,6 +24,11 @@ const (
 	stateWriteTimeout        = 5 * time.Second
 	minScheduledRetryBackoff = time.Minute
 	maxLeaderPollSlice       = 5 * time.Minute
+	maxExpansionsPerRun      = 15
+	probeConcurrency         = 4
+	minProbesPerRun          = 40
+	maxProbesPerRun          = 120
+	maxTransientCooldown     = 6 * time.Hour
 )
 
 var (
@@ -70,6 +75,8 @@ func (defaultSourceManager) RemoveQueuedSources(sites []domain.ScrapeSite) error
 
 type ServiceOptions struct {
 	Client        SearchClient
+	Expander      CandidateExpander
+	Prober        CandidateProber
 	Sources       SourceManager
 	ConfigFunc    func() config.SearXNGPluginConfig
 	Now           func() time.Time
@@ -118,6 +125,8 @@ type StatusSnapshot struct {
 type Service struct {
 	store         *Store
 	client        SearchClient
+	expander      CandidateExpander
+	prober        CandidateProber
 	sources       SourceManager
 	configFunc    func() config.SearXNGPluginConfig
 	now           func() time.Time
@@ -143,6 +152,15 @@ func NewService(db *gorm.DB, opts ...ServiceOptions) *Service {
 	if opt.Client == nil {
 		opt.Client = NewClient()
 	}
+	if opt.Now == nil {
+		opt.Now = func() time.Time { return time.Now().UTC() }
+	}
+	if opt.Expander == nil {
+		opt.Expander = NewRepoExpander(RepoExpanderOptions{Now: opt.Now})
+	}
+	if opt.Prober == nil {
+		opt.Prober = NewHTTPProber()
+	}
 	if opt.Sources == nil {
 		opt.Sources = defaultSourceManager{}
 	}
@@ -150,9 +168,6 @@ func NewService(db *gorm.DB, opts ...ServiceOptions) *Service {
 		opt.ConfigFunc = func() config.SearXNGPluginConfig {
 			return config.GetConfig().Plugins.SearXNG
 		}
-	}
-	if opt.Now == nil {
-		opt.Now = func() time.Time { return time.Now().UTC() }
 	}
 	if opt.RunWithLeader == nil {
 		opt.RunWithLeader = support.RunWithLeader
@@ -164,6 +179,8 @@ func NewService(db *gorm.DB, opts ...ServiceOptions) *Service {
 	return &Service{
 		store:          NewStore(db),
 		client:         opt.Client,
+		expander:       opt.Expander,
+		prober:         opt.Prober,
 		sources:        opt.Sources,
 		configFunc:     opt.ConfigFunc,
 		now:            opt.Now,
@@ -575,8 +592,8 @@ func (s *Service) runCycleLocked(ctx context.Context) (RunSummary, error) {
 		query string
 	}
 
-	candidates := make([]candidateEntry, 0, 64)
-	seenCandidates := make(map[string]struct{}, 64)
+	rawHits := make([]candidateEntry, 0, 64)
+	seenRaw := make(map[string]struct{}, 64)
 	queriesAttempted := 0
 	queriesSucceeded := 0
 	var queryErrors []string
@@ -615,15 +632,15 @@ func (s *Service) runCycleLocked(ctx context.Context) (RunSummary, error) {
 			}
 			queriesSucceeded++
 			for _, result := range resp.Results {
-				normalized, ok := FilterCandidateURL(result.URL)
-				if !ok {
+				rawURL := strings.TrimSpace(result.URL)
+				if rawURL == "" {
 					continue
 				}
-				if _, dup := seenCandidates[normalized]; dup {
+				if _, dup := seenRaw[rawURL]; dup {
 					continue
 				}
-				seenCandidates[normalized] = struct{}{}
-				candidates = append(candidates, candidateEntry{url: normalized, query: query})
+				seenRaw[rawURL] = struct{}{}
+				rawHits = append(rawHits, candidateEntry{url: rawURL, query: query})
 			}
 			if len(resp.Results) == 0 {
 				break
@@ -645,6 +662,107 @@ func (s *Service) runCycleLocked(ctx context.Context) (RunSummary, error) {
 		}, firstQueryErr
 	}
 
+	// Searches can take minutes. Discard their results before expanding or
+	// probing if an admin disabled or retargeted the plugin meanwhile.
+	if len(rawHits) > 0 {
+		if latest := s.currentConfig(); !latest.Active() || latest.TargetWorkspaceID != cfg.TargetWorkspaceID {
+			persistError(errConfigChangedDuringRun, queriesAttempted, len(rawHits), prunedCount)
+			return RunSummary{}, errConfigChangedDuringRun
+		}
+	}
+
+	fullCooldown := time.Duration(cfg.CooldownHours) * time.Hour
+	cooldownUntil := now.Add(fullCooldown)
+	transientCooldownUntil := now.Add(min(fullCooldown, maxTransientCooldown))
+
+	// Check cooldown state for expandable repo/folder/gist containers in one
+	// batch before calling upstream code-host APIs.
+	containerURLs := make([]string, 0, 16)
+	seenContainerURLs := make(map[string]struct{}, 16)
+	for _, hit := range rawHits {
+		if target, ok := ParseExpandableURL(hit.url); ok {
+			if _, dup := seenContainerURLs[target.CanonicalURL]; !dup {
+				seenContainerURLs[target.CanonicalURL] = struct{}{}
+				containerURLs = append(containerURLs, target.CanonicalURL)
+			}
+		}
+	}
+	trackedContainers, err := s.store.loadTrackedSourcesByURLs(ctx, cfg.TargetWorkspaceID, containerURLs)
+	if err != nil {
+		persistError(err, queriesAttempted, 0, prunedCount)
+		return RunSummary{}, err
+	}
+
+	candidates := make([]candidateEntry, 0, len(rawHits))
+	seenCandidates := make(map[string]struct{}, len(rawHits))
+	rejectedRecords := make([]rejectedSourceRecord, 0, 16)
+	expandedContainers := make(map[string]struct{}, len(containerURLs))
+	expansionsUsed := 0
+
+	appendCandidate := func(rawURL, query string) {
+		normalized, ok := FilterCandidateURL(rawURL)
+		if !ok {
+			return
+		}
+		if _, dup := seenCandidates[normalized]; dup {
+			return
+		}
+		seenCandidates[normalized] = struct{}{}
+		candidates = append(candidates, candidateEntry{url: normalized, query: query})
+	}
+
+	for _, hit := range rawHits {
+		if ctx.Err() != nil {
+			return RunSummary{}, ctx.Err()
+		}
+		if target, ok := ParseExpandableURL(hit.url); ok {
+			if _, done := expandedContainers[target.CanonicalURL]; done {
+				continue
+			}
+			expandedContainers[target.CanonicalURL] = struct{}{}
+			if tracked, exists := trackedContainers[target.CanonicalURL]; exists {
+				if tracked.CooldownUntil != nil && tracked.CooldownUntil.After(now) {
+					continue
+				}
+			}
+			if s.expander != nil && expansionsUsed < maxExpansionsPerRun {
+				expansionsUsed++
+				expRes, expErr := s.expander.Expand(ctx, target)
+				if ctx.Err() != nil {
+					return RunSummary{}, ctx.Err()
+				}
+				if expErr != nil {
+					log.Debug("SearXNG container expansion failed", "url", target.CanonicalURL, "error", expErr)
+				}
+				for _, expandedURL := range expRes.URLs {
+					appendCandidate(expandedURL, hit.query)
+				}
+				if len(expRes.URLs) == 0 {
+					until := cooldownUntil
+					reason := "expand_no_files"
+					if expRes.Transient {
+						until = transientCooldownUntil
+						reason = "expand_transient_error"
+					}
+					rejectedRecords = append(rejectedRecords, rejectedSourceRecord{
+						URL:           target.CanonicalURL,
+						Query:         hit.query,
+						Reason:        reason,
+						CooldownUntil: until,
+					})
+				}
+				continue
+			}
+			// If expansion budget is exhausted, single-file gists can still be
+			// rewritten directly to their raw endpoint without an API call.
+			if target.Kind == ExpandTargetGitHubGist {
+				appendCandidate(hit.url, hit.query)
+			}
+			continue
+		}
+		appendCandidate(hit.url, hit.query)
+	}
+
 	candidateURLs := make([]string, 0, len(candidates))
 	for _, c := range candidates {
 		candidateURLs = append(candidateURLs, c.url)
@@ -662,7 +780,7 @@ func (s *Service) runCycleLocked(ctx context.Context) (RunSummary, error) {
 	}
 
 	addBudget := min(availableSlots, int(cfg.MaxNewSourcesPerRun))
-	toAdd := make([]candidateEntry, 0, min(addBudget, len(candidates)))
+	eligible := make([]candidateEntry, 0, len(candidates))
 	touchActiveURLs := make([]string, 0, len(candidates))
 
 	for _, cand := range candidates {
@@ -678,14 +796,93 @@ func (s *Service) runCycleLocked(ctx context.Context) (RunSummary, error) {
 				continue
 			}
 		}
-		if len(toAdd) < addBudget {
-			toAdd = append(toAdd, cand)
-		}
+		eligible = append(eligible, cand)
 	}
 
 	if len(touchActiveURLs) > 0 {
 		if err := s.store.touchActiveSourcesLastSeen(ctx, cfg.TargetWorkspaceID, touchActiveURLs, now); err != nil {
 			log.Warn("SearXNG failed to update last_seen_at for active sources", "error", err)
+		}
+	}
+
+	toAdd := make([]candidateEntry, 0, min(addBudget, len(eligible)))
+	if len(eligible) > 0 && addBudget > 0 {
+		if latest := s.currentConfig(); !latest.Active() || latest.TargetWorkspaceID != cfg.TargetWorkspaceID {
+			persistError(errConfigChangedDuringRun, queriesAttempted, len(candidates), prunedCount)
+			return RunSummary{}, errConfigChangedDuringRun
+		}
+
+		if s.prober == nil {
+			toAdd = append(toAdd, eligible[:min(addBudget, len(eligible))]...)
+		} else {
+			probeLimit := min(len(eligible), min(max(addBudget*4, minProbesPerRun), maxProbesPerRun))
+			for idx := 0; idx < probeLimit && len(toAdd) < addBudget; {
+				if ctx.Err() != nil {
+					return RunSummary{}, ctx.Err()
+				}
+				remainingBudget := addBudget - len(toAdd)
+				waveSize := min(probeConcurrency, remainingBudget, probeLimit-idx)
+				wave := eligible[idx : idx+waveSize]
+				results := make([]ProbeResult, waveSize)
+
+				var wg sync.WaitGroup
+				for i, cand := range wave {
+					wg.Add(1)
+					go func(pos int, targetURL string) {
+						defer wg.Done()
+						results[pos] = s.prober.Probe(ctx, ProbeRequest{
+							URL:           targetURL,
+							Timeout:       timeout,
+							RespectRobots: cfg.RespectRobots,
+						})
+					}(i, cand.url)
+				}
+				wg.Wait()
+
+				idx += waveSize
+
+				for i, res := range results {
+					cand := wave[i]
+					if res.Accepted {
+						if len(toAdd) < addBudget {
+							toAdd = append(toAdd, cand)
+						}
+						continue
+					}
+					if ctx.Err() != nil || res.RejectReason == "probe_canceled" {
+						continue
+					}
+					until := cooldownUntil
+					if res.Transient {
+						until = transientCooldownUntil
+					}
+					reason := res.RejectReason
+					if reason == "" {
+						reason = "probe_rejected"
+					}
+					rejectedRecords = append(rejectedRecords, rejectedSourceRecord{
+						URL:           cand.url,
+						Query:         cand.query,
+						Reason:        reason,
+						CooldownUntil: until,
+					})
+				}
+			}
+		}
+	}
+
+	if len(rejectedRecords) > 0 || len(toAdd) > 0 {
+		// Searches and probes can take minutes. Discard their results if an
+		// admin disabled or retargeted the plugin meanwhile.
+		if latest := s.currentConfig(); !latest.Active() || latest.TargetWorkspaceID != cfg.TargetWorkspaceID {
+			persistError(errConfigChangedDuringRun, queriesAttempted, len(candidates), prunedCount)
+			return RunSummary{}, errConfigChangedDuringRun
+		}
+	}
+
+	if len(rejectedRecords) > 0 {
+		if err := s.store.recordRejectedSources(ctx, cfg.TargetWorkspaceID, rejectedRecords, now); err != nil {
+			log.Warn("SearXNG failed to record rejected candidate cooldowns", "error", err)
 		}
 	}
 
@@ -698,12 +895,6 @@ func (s *Service) runCycleLocked(ctx context.Context) (RunSummary, error) {
 			queryByURL[cand.url] = cand.query
 		}
 
-		// Searches can take minutes. Discard their results if an admin disabled
-		// or retargeted the plugin meanwhile.
-		if latest := s.currentConfig(); !latest.Active() || latest.TargetWorkspaceID != cfg.TargetWorkspaceID {
-			persistError(errConfigChangedDuringRun, queriesAttempted, len(candidates), prunedCount)
-			return RunSummary{}, errConfigChangedDuringRun
-		}
 		// Provenance commits in the subscription transaction, so every
 		// plugin-managed subscription counts toward the cap and stays prunable.
 		sites, saveErr := s.sources.SaveSources(cfg.TargetWorkspaceID, urlsToAdd, cfg.AutoTagIDs, func(tx *gorm.DB, saved []domain.ScrapeSite) error {
