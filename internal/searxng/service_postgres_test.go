@@ -64,11 +64,31 @@ func TestServiceEndToEndPostgresAndRedisQueue(t *testing.T) {
 			"query": "proxy list",
 			"results": [
 				{"url": "https://github.com/example-org/proxy-repo/blob/main/http.txt"},
+				{"url": "https://vendor.example.org/landing-docs"},
 				{"url": "http://127.0.0.1:9999/ssrf.txt"}
 			]
 		}`))
 	}))
 	defer searxSrv.Close()
+
+	upstreamSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/example-org/proxy-repo/main/http.txt":
+			w.Header().Set("Content-Type", "text/plain")
+			_, _ = w.Write([]byte("45.10.20.1:8080\n45.10.20.2:3128\n45.10.20.3:1080\n"))
+		case "/landing-docs":
+			w.Header().Set("Content-Type", "text/html")
+			_, _ = w.Write([]byte("<html><body>No proxies here, only docs</body></html>"))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer upstreamSrv.Close()
+
+	prober := NewHTTPProber(HTTPProberOptions{
+		HTTPClient: newRoutedHTTPClient(upstreamSrv),
+	})
+	prober.validateURL = nil
 
 	cfg := defaultTestConfig(adminWS.ID)
 	cfg.BaseURL = searxSrv.URL
@@ -77,6 +97,8 @@ func TestServiceEndToEndPostgresAndRedisQueue(t *testing.T) {
 
 	now := time.Now().UTC()
 	svc := NewService(db, ServiceOptions{
+		Expander:    noopExpander{},
+		Prober:      prober,
 		ConfigFunc:  func() config.SearXNGPluginConfig { return cfg },
 		Now:         func() time.Time { return now },
 		RunWithLock: immediateLock,
@@ -101,6 +123,13 @@ func TestServiceEndToEndPostgresAndRedisQueue(t *testing.T) {
 	var provenance domain.SearXNGDiscoveredSource
 	if err := db.Where("workspace_id = ? AND scrape_site_id = ?", adminWS.ID, sub.ScrapeSiteID).Take(&provenance).Error; err != nil {
 		t.Fatalf("provenance was not committed with the subscription: %v", err)
+	}
+	var rejected domain.SearXNGDiscoveredSource
+	if err := db.Where("workspace_id = ? AND url = ?", adminWS.ID, "https://vendor.example.org/landing-docs").Take(&rejected).Error; err != nil {
+		t.Fatalf("rejected candidate cooldown was not persisted: %v", err)
+	}
+	if rejected.Status != domain.SearXNGSourceStatusRejected || rejected.ScrapeSiteID != nil || rejected.CooldownUntil == nil {
+		t.Fatalf("unexpected rejected candidate row: %+v", rejected)
 	}
 	var tagRuleCount int64
 	if err := db.Model(&domain.ScrapeSourceTag{}).

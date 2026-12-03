@@ -138,6 +138,7 @@ func TestSaveSettings_ValidatesSearXNGPolicyAndAdminOnlyWorkspace(t *testing.T) 
 		PruneAfterHours:     48,
 		CooldownHours:       168,
 		RequestTimeoutMS:    15000,
+		RespectRobots:       false,
 	}
 
 	// Non-admin workspace must be rejected with 400.
@@ -174,8 +175,34 @@ func TestSaveSettings_ValidatesSearXNGPolicyAndAdminOnlyWorkspace(t *testing.T) 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("valid SearXNG settings got %d, want 200: %s", rec.Code, rec.Body.String())
 	}
-	if !config.GetConfig().Plugins.SearXNG.Enabled || config.GetConfig().Plugins.SearXNG.TargetWorkspaceID != adminWS.ID {
+	if !config.GetConfig().Plugins.SearXNG.Enabled || config.GetConfig().Plugins.SearXNG.TargetWorkspaceID != adminWS.ID || config.GetConfig().Plugins.SearXNG.RespectRobots {
 		t.Fatalf("saved SearXNG settings not applied: %+v", config.GetConfig().Plugins.SearXNG)
+	}
+
+	// Toggling respect_robots_txt back to true must persist cleanly.
+	goodRobots := config.GetConfig()
+	goodRobots.Plugins.SearXNG.RespectRobots = true
+	body, _ = json.Marshal(goodRobots)
+	req = httptest.NewRequest(http.MethodPost, "/api/saveSettings", bytes.NewReader(body))
+	rec = httptest.NewRecorder()
+	saveSettings(rec, req)
+	if rec.Code != http.StatusOK || !config.GetConfig().Plugins.SearXNG.RespectRobots {
+		t.Fatalf("toggle respect_robots_txt=true got %d, RespectRobots=%v: %s", rec.Code, config.GetConfig().Plugins.SearXNG.RespectRobots, rec.Body.String())
+	}
+
+	// Older clients omitting respect_robots_txt inside plugins.searxng keep the saved value.
+	var withoutRobots map[string]any
+	body, _ = json.Marshal(config.GetConfig())
+	if err := json.Unmarshal(body, &withoutRobots); err != nil {
+		t.Fatal(err)
+	}
+	delete(withoutRobots["plugins"].(map[string]any)["searxng"].(map[string]any), "respect_robots_txt")
+	body, _ = json.Marshal(withoutRobots)
+	req = httptest.NewRequest(http.MethodPost, "/api/saveSettings", bytes.NewReader(body))
+	rec = httptest.NewRecorder()
+	saveSettings(rec, req)
+	if rec.Code != http.StatusOK || !config.GetConfig().Plugins.SearXNG.RespectRobots {
+		t.Fatalf("omitting respect_robots_txt overwrote saved value: code=%d RespectRobots=%v", rec.Code, config.GetConfig().Plugins.SearXNG.RespectRobots)
 	}
 
 	// The current frontend omits plugins.searxng. Saving other settings must

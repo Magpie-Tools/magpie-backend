@@ -77,6 +77,13 @@ type discoveredSourceRecord struct {
 	Query        string
 }
 
+type rejectedSourceRecord struct {
+	URL           string
+	Query         string
+	Reason        string
+	CooldownUntil time.Time
+}
+
 type Store struct {
 	db *gorm.DB
 }
@@ -597,6 +604,67 @@ func recordDiscoveredSources(db *gorm.DB, workspaceID uint, records []discovered
 			"consecutive_empty_scrapes",
 			"last_observed_scrape_at",
 			"first_discovered_at",
+			"last_seen_at",
+			"cooldown_until",
+			"updated_at",
+		}),
+	}).CreateInBatches(&rows, 200).Error
+}
+
+// recordRejectedSources persists cooldown entries for candidates that failed
+// pre-subscription probing or repository expansion, without subscribing them or
+// counting them as pruned active sources.
+func (s *Store) recordRejectedSources(ctx context.Context, workspaceID uint, records []rejectedSourceRecord, now time.Time) error {
+	if workspaceID == 0 || len(records) == 0 {
+		return nil
+	}
+	db, err := s.dbOrErr()
+	if err != nil {
+		return err
+	}
+	if ctx == nil {
+		ctx = context.Background()
+	}
+
+	ts := now.UTC()
+	seen := make(map[string]struct{}, len(records))
+	rows := make([]domain.SearXNGDiscoveredSource, 0, len(records))
+	for _, rec := range records {
+		u := strings.TrimSpace(rec.URL)
+		if u == "" {
+			continue
+		}
+		if _, dup := seen[u]; dup {
+			continue
+		}
+		seen[u] = struct{}{}
+		cooldown := rec.CooldownUntil.UTC()
+		rows = append(rows, domain.SearXNGDiscoveredSource{
+			WorkspaceID:             workspaceID,
+			URL:                     u,
+			ScrapeSiteID:            nil,
+			Query:                   truncateRunes(strings.TrimSpace(rec.Query), 256),
+			Status:                  domain.SearXNGSourceStatusRejected,
+			PruneReason:             truncateRunes(strings.TrimSpace(rec.Reason), 128),
+			ConsecutiveEmptyScrapes: 0,
+			LastObservedScrapeAt:    nil,
+			FirstDiscoveredAt:       ts,
+			LastSeenAt:              ts,
+			CooldownUntil:           &cooldown,
+			UpdatedAt:               ts,
+		})
+	}
+	if len(rows) == 0 {
+		return nil
+	}
+
+	return db.WithContext(ctx).Clauses(clause.OnConflict{
+		Columns: []clause.Column{{Name: "workspace_id"}, {Name: "url"}},
+		DoUpdates: clause.AssignmentColumns([]string{
+			"scrape_site_id",
+			"query",
+			"status",
+			"prune_reason",
 			"last_seen_at",
 			"cooldown_until",
 			"updated_at",

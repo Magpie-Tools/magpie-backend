@@ -83,6 +83,7 @@ func loadConfigFromRedis(ctx context.Context, client *redis.Client) (bool, error
 	if err := json.Unmarshal([]byte(payload), &cfg); err != nil {
 		return true, err
 	}
+	applySearXNGLegacyDefaults([]byte(payload), &cfg.Plugins.SearXNG)
 
 	if err := applyConfigUpdate(cfg, configUpdateOptions{persistToFile: true, source: "redis"}); err != nil {
 		return true, err
@@ -111,6 +112,7 @@ func subscribeToConfigUpdates(ctx context.Context, client *redis.Client) {
 			log.Error("Config sync: invalid payload", "error", err)
 			continue
 		}
+		applySearXNGLegacyDefaults([]byte(msg.Payload), &cfg.Plugins.SearXNG)
 
 		if err := applyConfigUpdate(cfg, configUpdateOptions{persistToFile: true, source: "redis"}); err != nil {
 			log.Error("Config sync: failed to apply remote update", "error", err)
