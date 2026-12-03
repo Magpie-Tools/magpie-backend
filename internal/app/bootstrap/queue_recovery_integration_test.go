@@ -97,7 +97,7 @@ func TestApplicationStartupRecoversLostQueues(t *testing.T) {
 	settings.Checker.Judges, settings.Checker.IpLookup = nil, ""
 	// Keep this recovery fixture hourly regardless of the default allowance
 	// or how much of the month remains. A one-route automatic cadence can
-	// reach the one-minute floor, below scheduledQueues' safety margin.
+	// reach the one-minute floor and repeat checks during the test.
 	settings.Checker.UnlimitedMonthlyChecks = true
 	settings.Scraper.UnlimitedMonthlyScrapes = true
 	settings.BlacklistSources = nil
@@ -237,6 +237,10 @@ func TestApplicationStartupRecoversLostQueues(t *testing.T) {
 	wait("initial readiness", func() bool { return ready(http.StatusOK, true) })
 	// Wait for the initial workers to finish so they cannot repopulate keys
 	// from an in-flight check after the simulated state loss.
+	// A route's check time is a fixed point in the hour, so it may come up while
+	// the test runs. The margin must stay well below wait's deadline: the wait
+	// then lasts past that point, until the check is done and due an hour later.
+	const scheduleMargin = 10 * time.Second
 	scheduledQueues := func() bool {
 		for _, pattern := range []string{"proxy_queue:*", "scrapesite_queue:*"} {
 			keys, err := client.Keys(ctx, pattern).Result()
@@ -251,7 +255,7 @@ func TestApplicationStartupRecoversLostQueues(t *testing.T) {
 				}
 				for _, member := range members {
 					count++
-					if member.Score != math.Trunc(member.Score) || member.Score < float64(time.Now().Add(time.Minute).UnixMilli()) {
+					if member.Score != math.Trunc(member.Score) || member.Score < float64(time.Now().Add(scheduleMargin).UnixMilli()) {
 						return false
 					}
 				}
