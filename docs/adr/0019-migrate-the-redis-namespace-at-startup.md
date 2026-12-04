@@ -8,9 +8,9 @@ On the first successful Redis connection, the backend acquires a renewable
 lease, scans for `magpie:*` and uses `RENAMENX` to move keys to `maglane:`.
 Redis preserves key types and expiry times. Other instances wait for the lease
 before opening their Redis client. The proxy payloads and scheduling sets keep
-their existing keys. Startup honors the moved queue bootstrap marker and rebuilds
-the queues when that marker is absent. Pub/sub publishers and subscribers switch
-names together.
+their existing keys. Startup still refreshes the queues as before; the moved
+queue bootstrap marker only keeps Redis-loss recovery from rebuilding them
+needlessly. Pub/sub publishers and subscribers switch names together.
 
 For the default statistics stream, Redis preserves the entries and group during
 the key rename. The migration creates the Maglane group at the old group's
@@ -28,5 +28,9 @@ A collision on the default statistics stream leaves the source data in the
 legacy stream for operator reconciliation.
 
 The operation is repeatable after an interruption. Only the first successful
-connection in a process runs the scan. The migration adds zero cryptographic
+connection in a process runs the scan. Proxy payloads share the keyspace, so a
+scan visits every key. A pass that moves every legacy key without a collision
+sets `maglane:migration:redis_namespace:done`, and later starts skip the scan.
+After that marker exists, legacy keys written by a mistakenly started old
+backend are no longer moved. The migration adds zero cryptographic
 operations, JSON encodes, Redis commands or database queries per proxy check.

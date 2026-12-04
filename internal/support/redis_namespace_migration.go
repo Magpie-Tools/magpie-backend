@@ -22,6 +22,9 @@ const (
 
 	statisticsMaintenanceLock = "leader:statistics_stream_maintenance:"
 	redisNamespaceLock        = redisPrefix + "migration:redis_namespace"
+	// The proxy payloads share this keyspace, so a SCAN visits millions of keys
+	// on large installs. Once a pass moves everything, later starts skip it.
+	redisNamespaceDone = redisPrefix + "migration:redis_namespace:done"
 )
 
 // ProxyStatisticsStreamNames returns the Redis key and group and the stream's
@@ -98,6 +101,9 @@ return #ids
 // Every old backend must stop before any new backend connects. Old processes
 // can recreate legacy keys and groups while workers use the new names.
 func migrateRedisNamespace(ctx context.Context, client *redis.Client) error {
+	if done, err := redisNamespaceMigrated(ctx, client); err != nil || done {
+		return err
+	}
 	var session *leaderSession
 	for {
 		var err error
@@ -115,13 +121,20 @@ func migrateRedisNamespace(ctx context.Context, client *redis.Client) error {
 		}
 	}
 	defer session.Close()
+	// Another instance may have finished while this one waited for the lease.
+	if done, err := redisNamespaceMigrated(session.ctx, client); err != nil || done {
+		return err
+	}
 
+	complete := true
 	customKey, customGroup := customStatisticsStreamNames()
 	useDefault := customKey == "" && customGroup == ""
 	if useDefault {
-		if err := session.migrateStatisticsGroup(); err != nil {
+		collision, err := session.migrateStatisticsGroup()
+		if err != nil {
 			return err
 		}
+		complete = !collision
 	}
 
 	var cursor uint64
@@ -138,8 +151,12 @@ func migrateRedisNamespace(ctx context.Context, client *redis.Client) error {
 			if useDefault && old == legacyRedisPrefix+statisticsMaintenanceLock+legacyStatisticsStreamKey {
 				target = redisPrefix + statisticsMaintenanceLock + statisticsStreamKey
 			}
-			if _, err := session.renameNamespaceKey(old, target); err != nil {
+			collision, err := session.renameNamespaceKey(old, target)
+			if err != nil {
 				return err
+			}
+			if collision {
+				complete = false
 			}
 		}
 		if next == 0 {
@@ -147,22 +164,40 @@ func migrateRedisNamespace(ctx context.Context, client *redis.Client) error {
 		}
 		cursor = next
 	}
-	return session.ctx.Err()
+	if err := session.ctx.Err(); err != nil {
+		return err
+	}
+	// Collisions keep the scan running on later starts, so the warning repeats
+	// until an operator resolves them.
+	if complete {
+		if err := client.Set(session.ctx, redisNamespaceDone, "1", 0).Err(); err != nil {
+			return fmt.Errorf("mark Redis namespace migration done: %w", err)
+		}
+	}
+	return nil
 }
 
-func (session *leaderSession) migrateStatisticsGroup() error {
-	collision, err := session.renameNamespaceKey(legacyStatisticsStreamKey, statisticsStreamKey)
+func redisNamespaceMigrated(ctx context.Context, client *redis.Client) (bool, error) {
+	n, err := client.Exists(ctx, redisNamespaceDone).Result()
+	if err != nil {
+		return false, fmt.Errorf("check Redis namespace migration: %w", err)
+	}
+	return n == 1, nil
+}
+
+func (session *leaderSession) migrateStatisticsGroup() (collision bool, err error) {
+	collision, err = session.renameNamespaceKey(legacyStatisticsStreamKey, statisticsStreamKey)
 	if err != nil || collision {
-		return err
+		return collision, err
 	}
 	for {
 		moved, err := transferStatisticsGroup.Run(session.ctx, session.client, []string{session.key, statisticsStreamKey},
 			session.value, legacyStatisticsGroup, statisticsStreamGroup).Int()
 		if err != nil {
-			return fmt.Errorf("move statistics consumer group: %w", err)
+			return false, fmt.Errorf("move statistics consumer group: %w", err)
 		}
 		if moved == 0 {
-			return nil
+			return false, nil
 		}
 	}
 }

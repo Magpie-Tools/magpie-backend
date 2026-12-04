@@ -216,6 +216,45 @@ func TestRedisNamespaceMigrationWaitsAndLeavesCustomStream(t *testing.T) {
 	}
 }
 
+func TestRedisNamespaceMigrationSkipsScanOnceComplete(t *testing.T) {
+	ctx, client := redisNamespaceFixture(t)
+	for key, value := range map[string]string{"magpie:collision": "old", "maglane:collision": "current"} {
+		if err := client.Set(ctx, key, value, 0).Err(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := migrateRedisNamespace(ctx, client); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := client.Exists(ctx, redisNamespaceDone).Result(); err != nil || n != 0 {
+		t.Fatalf("a pass with a collision marked the migration done: %d %v", n, err)
+	}
+
+	if err := client.Del(ctx, "maglane:collision").Err(); err != nil {
+		t.Fatal(err)
+	}
+	if err := migrateRedisNamespace(ctx, client); err != nil {
+		t.Fatal(err)
+	}
+	if value, err := client.Get(ctx, "maglane:collision").Result(); err != nil || value != "old" {
+		t.Fatalf("resolved collision was not migrated: %q %v", value, err)
+	}
+	if n, err := client.Exists(ctx, redisNamespaceDone).Result(); err != nil || n != 1 {
+		t.Fatalf("a complete pass did not mark the migration done: %d %v", n, err)
+	}
+
+	// Later starts skip the scan, so a key written afterwards stays where it is.
+	if err := client.Set(ctx, "magpie:after_done", "ready", 0).Err(); err != nil {
+		t.Fatal(err)
+	}
+	if err := migrateRedisNamespace(ctx, client); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := client.Exists(ctx, "magpie:after_done").Result(); err != nil || n != 1 {
+		t.Fatalf("migration scanned again after it was marked done: %d %v", n, err)
+	}
+}
+
 func messageIDsForMigrationTest(messages []redis.XMessage) []string {
 	ids := make([]string, len(messages))
 	for i, message := range messages {

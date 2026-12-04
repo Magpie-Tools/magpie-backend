@@ -402,8 +402,13 @@ func waitForStartupQueues(ctx context.Context) error {
 }
 
 func initializeRuntimeQueues(ctx context.Context) error {
-	// Startup and Redis-loss recovery both honor a completed queue bootstrap.
-	// The namespace migration preserves that marker along with the queues.
+	// Startup refreshes existing payloads as well as missing queues. The marker
+	// can survive a deployment whose queue format or active ownership changed.
+	startupQueueBootstrapCompleted.Store(false)
+	err := bootstrapStartupQueues(ctx)
+	if err != nil && !errors.Is(err, support.ErrLeaderLockNotAcquired) {
+		return err
+	}
 	return recoverRuntimeQueueState(ctx)
 }
 
