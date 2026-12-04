@@ -163,7 +163,8 @@ func (v *ownershipVerifier) processBatch(batch []*ownershipRequest) {
 		uniqueIDs = append(uniqueIDs, req.proxyID)
 	}
 
-	results, err := fetchProxyOwnership(uniqueIDs)
+	// A caller's cancellation must not cancel the lookup shared by other workers.
+	results, err := fetchProxyOwnership(context.Background(), uniqueIDs)
 	if err != nil {
 		log.Error("batch proxy ownership lookup", "error", err)
 		for _, req := range active {
@@ -178,7 +179,9 @@ func (v *ownershipVerifier) processBatch(batch []*ownershipRequest) {
 	}
 }
 
-func fetchProxyOwnership(proxyIDs []uint64) (map[uint64]bool, error) {
+// fetchProxyOwnership reports which routes a workspace actively manages, with
+// its own timeout and without reading credentials.
+func fetchProxyOwnership(ctx context.Context, proxyIDs []uint64) (map[uint64]bool, error) {
 	if len(proxyIDs) == 0 {
 		return nil, nil
 	}
@@ -186,9 +189,7 @@ func fetchProxyOwnership(proxyIDs []uint64) (map[uint64]bool, error) {
 		return nil, fmt.Errorf("database not initialised")
 	}
 
-	// A caller's cancellation must not cancel the lookup shared by other workers.
-	// The batch has its own timeout and reads active management without credentials.
-	ctx, cancel := context.WithTimeout(context.Background(), ownershipQueryTimeout)
+	ctx, cancel := context.WithTimeout(ctx, ownershipQueryTimeout)
 	defer cancel()
 
 	var rows []uint64

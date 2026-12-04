@@ -66,10 +66,11 @@ every ten seconds per instance.
 | A requeue writes exactly the due time the checker decided | `TestRequeueProxy_OnlyPersistsPayloadWhenRequested` in [proxy_queue_test.go](../../internal/jobs/queue/proxy/proxy_queue_test.go) and `TestRequeueUsesWorkspaceAllowanceCadence` in [queue_interval_test.go](../../internal/app/bootstrap/queue_interval_test.go) |
 | One Pacer per process: constructed in `app`, shared by both queues, charged only by its own checker runtime | `TestOnlyAppConstructsAPacer` and `TestInstallPacedQueuesGivesBothQueuesTheProcessPacer` in [composition_test.go](../../internal/app/composition_test.go); `TestCheckerRuntimeChargesOnlyItsOwnPacer` in [check_pace_test.go](../../internal/jobs/checker/check_pace_test.go) |
 | The meter's final flush follows the checker workers and the batchers | `TestPacerFinalFlushFollowsCheckerWorkersAndBatchers` in [lifecycle_test.go](../../internal/app/bootstrap/lifecycle_test.go) |
+| A claimed route without owners is handed over: `pop.lua`, `mark.lua` and `settle.lua` with one statement per batch if nobody manages it; `pop.lua` and `mark.lua` with two statements per batch if its owners are right. An import during the claim wins, a lookup error changes nothing, and no lease of a kept route is ended | [ownerless_route_test.go](../../internal/jobs/checker/ownerless_route_test.go) and [settle_test.go](../../internal/jobs/queue/proxy/settle_test.go) |
 
 ```bash
 go test ./internal/jobs/queue/proxy -run 'TestPlaintextProxyCycleCommandBudgetAndPayload|TestQueuedProxyToDomainProxy_CurrentPlaintextPayloadReusesHashWithoutEncryptionKey|TestRequeueProxy_OnlyPersistsPayloadWhenRequested' -count=1 -v
-go test ./internal/jobs/checker -run 'TestOwnershipVerifierBatchesConcurrentRequests|TestFailureTrackerBatchesConcurrentRequests|TestCheckerRuntimeOwnsOneOfEachBatcher|TestStoppedBatchersProcessReceivedRequests|TestRequestMeter|TestCheckerRuntimeChargesOnlyItsOwnPacer|TestDueSelectionServesAllOwnersOfASingleOwnerRouteWithoutAllocating|TestOwnersOnTheSameCadenceShareOneRequestSequence' -count=1 -v
+go test ./internal/jobs/checker -run 'TestRouteWithoutOwnersLeavesTheQueueOnItsFirstClaim|TestRouteStillManagedKeepsItsOwnersAndLease|TestImportDuringAClaimIsNeverLost|TestWorkerNeverWaitsForTheSettler|TestOwnershipVerifierBatchesConcurrentRequests|TestFailureTrackerBatchesConcurrentRequests|TestCheckerRuntimeOwnsOneOfEachBatcher|TestStoppedBatchersProcessReceivedRequests|TestRequestMeter|TestCheckerRuntimeChargesOnlyItsOwnPacer|TestDueSelectionServesAllOwnersOfASingleOwnerRouteWithoutAllocating|TestOwnersOnTheSameCadenceShareOneRequestSequence' -count=1 -v
 go test ./internal/checkpace -run 'TestOwnersOfARouteShareItsChecks|TestRouteScoreStaysAWatermarkOfItsOwnersPoints' -count=1 -v
 go test ./internal/app ./internal/app/bootstrap -run 'TestOnlyAppConstructsAPacer|TestInstallPacedQueuesGivesBothQueuesTheProcessPacer|TestPacerFinalFlushFollowsCheckerWorkersAndBatchers|TestRequeueUsesWorkspaceAllowanceCadence' -count=1 -v
 ```
@@ -90,6 +91,7 @@ the counts above.
 | The check usage meter and its snapshot moved from `checkpace` package variables to a `checkpace.Pacer` that `app` constructs once and passes to both queues, `app/bootstrap` (which configures and runs it among the consumers and gives it to the checker runtime and the scraper dispatcher) and the API. Per cycle, the worker reads the snapshot with `r.pace.Current()`, one atomic load as before, and calls `RouteCheckInterval`, `CheckDue` and `ChargeRequest` as methods of that `*Pacer` with the snapshot as an argument. The base reached the snapshot and the charge through two package-level function variables (`currentPace`, `chargeRequest`), so each request now makes two fewer indirect calls; no interface call is added. The requeue reads the queue's Pacer instead of the package variable. A nil snapshot still means "before the first load": every owner is due and routes use the fallback interval. | +0 | +0 | +0 | +0 |
 
 | Routes are scheduled on workspace cadence grids ([ADR 0016](../adr/0016-schedule-routes-on-workspace-cadence-grids.md)). The worker opens one `checkpace.RouteCycle` per claimed route, which decides the due owners and the route's next due time; `RequeueProxy` takes that time and no longer computes an interval, so the snapshot is read once per cycle instead of at the dequeue and again at the requeue. The served owners are marked in a mask the worker reuses, not copied. Owners still share a route's checks: their grids are laid over each other, and a cycle that checks a route also serves the owners whose next point comes before the route's next visit, so a shared route is claimed once per point of the owner that has the most, as before, or a few percent more often where the owners' grids are not nested. `pop.lua` and `complete.lua` are unchanged; `add.lua`, which runs per import and not per check, issues the same commands, writes the earliest due time with a plain `ZADD` where it used `ZADD NX`, and for an explicit requeue schedules a leased route like a waiting one. | +0 | +0 | +0 | +0 |
+| A claimed route whose owner list is empty after the settings refresh is handed to the runtime's ownerless settler instead of being requeued forever (see [Measurement of the ownerless-route change](#measurement-of-the-ownerless-route-change)). The base wrote the empty owner list into the payload and requeued the route at the fastest cadence, without a check, for as long as Redis kept it. A normal cycle with owners runs one slice-length comparison more. `complete.lua` ignores the settler's trailing whitespace when it looks for an import, on the payload-changing branch only. One random draw is made when the checker runtime is constructed; none per claim. Per claim of a route without owners: | +0 | -1 on the claim that emptied the list, +1 on a repair, else +0 | +1 (`mark.lua` and `settle.lua` replace `complete.lua`), +0 if its owners are right, -1 if the settler is full | 1 statement per batch of up to 1,024 routes, 2 if the batch has a managed route |
 
 ### Measurement of the cadence grid change
 
@@ -210,3 +212,57 @@ others cover the checker loop around it and did not change.
 Every difference is inside the run-to-run range of both sides, and allocations
 are identical. `BenchmarkProxyCheckRequest/65536` varies by a factor of three
 within each side.
+
+### Measurement of the ownerless-route change
+
+The real worker loop ran against disposable PostgreSQL 17 and Redis 7
+containers on one Linux amd64 machine with 20 logical CPUs, load average below
+2, no Magpie instance running. Base is `a8357e8`. **Blocking** is an earlier
+version of the fix, in which the worker waited for the shared ownership
+batcher. Five interleaved rounds per version; the pass rules were written
+before the first one. Network checks were stubs of 5 ms, the Pacer had no
+snapshot, and `user_proxies` held 200,000 rows of other workspaces.
+
+Only ownerless routes that nobody manages, median of 5:
+
+| | Base | Blocking | Settler |
+| --- | ---: | ---: | ---: |
+| Worker time per claim, 1 / 4 / 32 workers | 0.16 / 0.28 / 1.56 ms | 51.7 / 52.1 / 52.6 ms | 0.10 / 0.23 / 1.35 ms |
+| Routes removed, and time, 32 workers and 10,000 routes | 0 | 10,000 in 16.5 s | 10,000 in 0.5 s |
+| Script commands per claim | 2 | 2 | 3 |
+| Redis time in scripts for 10,000 claims | 292 ms | 306 ms | 312 ms |
+| Database statements, 10,000 routes | 0 | 313 | 10 |
+
+Normal routes, with a backlog of 500 / 2,000 / 10,000 ownerless routes that
+became due before them, for 20 s (one worker 30 s). Due-to-start p99 of the
+normal routes, median of 5 and range in milliseconds; a route still waiting at
+the end counts with its wait so far:
+
+| Workers, normal routes/s | Base | Blocking | Settler |
+| --- | ---: | ---: | ---: |
+| 1, 4/s | 3.0 (2.9 to 31.9) | 25,765 | 2.8 (2.7 to 3.0) |
+| 4, 16/s | 5.1 (2.9 to 7.0) | 19,851 | 3.0 (2.8 to 3.2) |
+| 32, 128/s | 414 (371 to 463) | 16,303 | 273 (239 to 325) |
+| 1, 1.5/s, 100 ms added per statement | 91 (80 to 97) | 30,027 | 49 (30 to 54) |
+| 4, 6/s, 100 ms added per statement | 2.9 (2.8 to 3.0) | 29,867 | 3.0 (2.9 to 3.1) |
+| 32, 48/s, 100 ms added per statement | 185 (163 to 225) | 29,715 | 49 (4 to 119) |
+
+Two results failed their rule:
+
+- **Backlog with a slow database, 32 workers.** 653 of 10,000 routes (median)
+  found the settler full and were still queued after 30 s. Their leases expire
+  five minutes after the claim; the run did not last that long. With 1,000 ms
+  added per statement and 60,000 routes, 50,784 were turned away, and the
+  normal p99 was 20.4 s against 21.1 s on the base.
+- **A million stuck routes.** A route that its settings snapshot sees without
+  owners but that PostgreSQL still has owners for comes back every five
+  minutes. Leases were shortened to 10 s in all versions, so 33,333 routes
+  gave the 3,333 claims a second of a million, over 35 s. The normal p99 was
+  11.7 ms against at most 11.1 ms on the base with 4 workers, and 11.1 against
+  10.3 ms with 32. At most 13 routes were overdue at the end. At 333 claims a
+  second, a hundred thousand routes, the p99 stayed inside the base's range.
+  The base wipes the owner list of such a route and never checks it again.
+
+A payload-changing `complete.lua` took 11.3 µs against 11.1 µs on the base with
+one owner, 49.8 against 49.8 µs with 1,000, and 912 against 906 µs with 25,000
+(median of 5; each run-to-run range contains or overlaps the other).
