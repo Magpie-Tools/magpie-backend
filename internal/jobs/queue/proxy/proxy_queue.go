@@ -65,11 +65,19 @@ var luaRequeueAllScript string
 //go:embed migrate.lua
 var luaMigrateScript string
 
+//go:embed mark.lua
+var luaMarkScript string
+
+//go:embed settle.lua
+var luaSettleScript string
+
 var completeScript = redis.NewScript(luaCompleteScript)
 var renewScript = redis.NewScript(luaRenewScript)
 var removeScript = redis.NewScript(luaRemoveScript)
 var requeueAllScript = redis.NewScript(luaRequeueAllScript)
 var migrateScript = redis.NewScript(luaMigrateScript)
+var markScript = redis.NewScript(luaMarkScript)
+var settleScript = redis.NewScript(luaSettleScript)
 var ErrProxyLeaseLost = errors.New("proxy processing lease lost")
 
 type RedisProxyQueue struct {
@@ -780,10 +788,9 @@ func (qp queuedProxy) needsRewrite() bool {
 	return hasEncryptedCredentials
 }
 
-// toDomainProxy retains readers for legacy owner lists and encrypted credentials.
-// Current plaintext payloads reuse their stored hash without invoking the cipher.
-// Fingerprint regeneration is reserved for legacy payloads lacking a current hash.
-func (qp queuedProxy) toDomainProxy() (domain.Proxy, error) {
+// ownerIDs returns the queued owners, from the first list that names any:
+// the current one, then the two legacy ones.
+func (qp queuedProxy) ownerIDs() []uint {
 	workspaceIDs := qp.WorkspaceIDs
 	if len(workspaceIDs) == 0 {
 		workspaceIDs = qp.UserIDs
@@ -797,7 +804,14 @@ func (qp queuedProxy) toDomainProxy() (domain.Proxy, error) {
 			workspaceIDs = append(workspaceIDs, user.ID)
 		}
 	}
+	return workspaceIDs
+}
 
+// toDomainProxy retains readers for legacy owner lists and encrypted credentials.
+// Current plaintext payloads reuse their stored hash without invoking the cipher.
+// Fingerprint regeneration is reserved for legacy payloads lacking a current hash.
+func (qp queuedProxy) toDomainProxy() (domain.Proxy, error) {
+	workspaceIDs := qp.ownerIDs()
 	workspaces := make([]domain.Workspace, 0, len(workspaceIDs))
 	seen := make(map[uint]struct{}, len(workspaceIDs))
 	for _, workspaceID := range workspaceIDs {

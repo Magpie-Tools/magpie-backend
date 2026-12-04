@@ -219,6 +219,13 @@ func (r *Runtime) work(parent context.Context) {
 		var payloadChanged bool
 		proxy, payloadChanged = refreshProxyWorkspaces(proxy)
 
+		if len(proxy.Workspaces) == 0 {
+			// Every queued owner is gone. Hand the route over instead of
+			// requeueing it forever; it needs no check.
+			r.ownerless.settle(ctx, proxy)
+			continue
+		}
+
 		cycle := r.pace.BeginRouteCycle(r.pace.Current(), proxy.ID, scheduledTime, time.Now())
 		cycle.Select(proxy.Workspaces, &due)
 		if !due.Any {
