@@ -38,6 +38,7 @@ func TestSearXNGDefaultsAndValidation(t *testing.T) {
 	if embedded.Plugins.SearXNG.TimeRange != DefaultSearXNGTimeRange ||
 		embedded.Plugins.SearXNG.PagesPerQuery != DefaultSearXNGPagesPerQuery ||
 		embedded.Plugins.SearXNG.RespectRobots != DefaultSearXNGRespectRobots ||
+		embedded.Plugins.SearXNG.GitHubToken != "" ||
 		!slices.Equal(embedded.Plugins.SearXNG.Queries, DefaultSearXNGQueries()) {
 		t.Fatalf("default_settings.json searxng defaults drift from Go defaults: %+v", embedded.Plugins.SearXNG)
 	}
@@ -85,6 +86,7 @@ func TestSearXNGDefaultsAndValidation(t *testing.T) {
 		CooldownHours:       72,
 		AutoTagIDs:          []uint64{4, 4, 9},
 		RequestTimeoutMS:    10000,
+		GitHubToken:         "  github_pat_example_123  ",
 	}
 	if err := validEnabled.Validate(); err != nil {
 		t.Fatalf("valid enabled config rejected: %v", err)
@@ -92,6 +94,9 @@ func TestSearXNGDefaultsAndValidation(t *testing.T) {
 	normalizeSearXNG(&validEnabled)
 	if validEnabled.BaseURL != "http://searxng:8080" {
 		t.Fatalf("BaseURL not trimmed: %q", validEnabled.BaseURL)
+	}
+	if validEnabled.GitHubToken != "github_pat_example_123" {
+		t.Fatalf("GitHubToken not trimmed: %q", validEnabled.GitHubToken)
 	}
 	if len(validEnabled.AutoTagIDs) != 2 || validEnabled.Engines[0] != "duckduckgo" {
 		t.Fatalf("unexpected normalization: tags=%v engines=%v", validEnabled.AutoTagIDs, validEnabled.Engines)
@@ -170,6 +175,10 @@ func TestSearXNGDefaultsAndValidation(t *testing.T) {
 		{"timeout_too_high", func(c *SearXNGPluginConfig) { c.RequestTimeoutMS = maxSearXNGRequestTimeoutMS + 1 }},
 		{"invalid_engine_char", func(c *SearXNGPluginConfig) { c.Engines = []string{"google;drop"} }},
 		{"zero_auto_tag", func(c *SearXNGPluginConfig) { c.AutoTagIDs = []uint64{0} }},
+		{"github_token_too_long", func(c *SearXNGPluginConfig) { c.GitHubToken = strings.Repeat("a", maxSearXNGGitHubTokenLength+1) }},
+		{"github_token_newline", func(c *SearXNGPluginConfig) { c.GitHubToken = "ghp_abc\r\nX-Injected: 1" }},
+		{"github_token_space", func(c *SearXNGPluginConfig) { c.GitHubToken = "ghp_abc def" }},
+		{"github_token_control_char", func(c *SearXNGPluginConfig) { c.GitHubToken = "ghp_abc\x00def" }},
 	}
 	for _, tc := range invalidCases {
 		t.Run(tc.name, func(t *testing.T) {

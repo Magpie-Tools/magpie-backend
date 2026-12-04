@@ -128,7 +128,8 @@
       "cooldown_hours": 168,
       "auto_tag_ids": [],
       "request_timeout_ms": 15000,
-      "respect_robots_txt": true
+      "respect_robots_txt": true,
+      "github_token": ""
     }
   },
 
