@@ -6,14 +6,14 @@ import (
 	"sync"
 	"time"
 
-	"magpie/internal/domain"
-	"magpie/internal/support"
+	"maglane/internal/domain"
+	"maglane/internal/support"
 
 	"github.com/charmbracelet/log"
 )
 
 const (
-	emailDeliveryMaintenanceLockKey   = "magpie:leader:email_delivery_maintenance"
+	emailDeliveryMaintenanceLockKey   = "maglane:leader:email_delivery_maintenance"
 	envEmailOutboxPollInterval        = "EMAIL_OUTBOX_POLL_INTERVAL"
 	envEmailOutboxPollIntervalSeconds = "EMAIL_OUTBOX_POLL_INTERVAL_SECONDS"
 	envEmailOutboxBatchSize           = "EMAIL_OUTBOX_BATCH_SIZE"

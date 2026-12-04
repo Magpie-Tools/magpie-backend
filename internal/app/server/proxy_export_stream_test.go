@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 var exportTestBatch = []domain.Proxy{{IP: "192.0.2.1", Port: 8080}}

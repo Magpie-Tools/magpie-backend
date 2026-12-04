@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/checkpace"
-	"magpie/internal/domain"
-	proxyqueue "magpie/internal/jobs/queue/proxy"
+	"maglane/internal/checkpace"
+	"maglane/internal/domain"
+	proxyqueue "maglane/internal/jobs/queue/proxy"
 
 	"github.com/alicebob/miniredis/v2"
 	"github.com/redis/go-redis/v9"
@@ -24,7 +24,7 @@ import (
 func TestQueueImportsWriteNoIntervalState(t *testing.T) {
 	server := miniredis.RunT(t)
 	runQueueIntervalProcess(t, server, "imports", "")
-	for _, key := range []string{"magpie:queue:proxy:interval_ms", "magpie:queue:scrape:interval_ms"} {
+	for _, key := range []string{"maglane:queue:proxy:interval_ms", "maglane:queue:scrape:interval_ms"} {
 		if server.Exists(key) {
 			t.Errorf("queue import wrote obsolete interval state %s", key)
 		}
@@ -115,14 +115,14 @@ func runQueueIntervalProcess(t *testing.T, server *miniredis.Miniredis, mode, di
 	for _, value := range os.Environ() {
 		key, _, _ := strings.Cut(value, "=")
 		switch key {
-		case "REDIS_URL", "redisUrl", "REDIS_MODE", "REDIS_PASSWORD", "MAGPIE_TEST_QUEUE_IMPORT_HELPER":
+		case "REDIS_URL", "redisUrl", "REDIS_MODE", "REDIS_PASSWORD", "MAGLANE_TEST_QUEUE_IMPORT_HELPER":
 			continue
 		}
 		command.Env = append(command.Env, value)
 	}
 	command.Env = append(command.Env,
 		"REDIS_URL=redis://"+server.Addr(), "REDIS_MODE=single", "REDIS_PASSWORD=",
-		"MAGPIE_TEST_QUEUE_IMPORT_HELPER="+mode,
+		"MAGLANE_TEST_QUEUE_IMPORT_HELPER="+mode,
 	)
 	if output, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("queue import subprocess: %v\n%s", err, output)
@@ -130,7 +130,7 @@ func runQueueIntervalProcess(t *testing.T, server *miniredis.Miniredis, mode, di
 }
 
 func TestQueueIntervalHelper(t *testing.T) {
-	if os.Getenv("MAGPIE_TEST_QUEUE_IMPORT_HELPER") == "imports" {
+	if os.Getenv("MAGLANE_TEST_QUEUE_IMPORT_HELPER") == "imports" {
 		// Give any package-init background writer time to run before exit.
 		time.Sleep(200 * time.Millisecond)
 	}

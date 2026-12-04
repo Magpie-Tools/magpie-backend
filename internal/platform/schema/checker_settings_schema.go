@@ -3,7 +3,7 @@ package schema
 import (
 	"fmt"
 	"gorm.io/gorm"
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 	"strings"
 )
 

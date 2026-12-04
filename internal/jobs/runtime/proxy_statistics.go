@@ -11,10 +11,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"magpie/internal/database"
-	"magpie/internal/domain"
-	"magpie/internal/instanceid"
-	"magpie/internal/support"
+	"maglane/internal/database"
+	"maglane/internal/domain"
+	"maglane/internal/instanceid"
+	"maglane/internal/support"
 
 	"github.com/charmbracelet/log"
 	"github.com/redis/go-redis/v9"
@@ -35,15 +35,11 @@ const (
 	envProxyStatisticsProducerBlockMS = "PROXY_STATISTICS_PRODUCER_BLOCK_TIMEOUT_MS"
 
 	envProxyStatisticsRedisStreamEnabled        = "PROXY_STATISTICS_REDIS_STREAM_ENABLED"
-	envProxyStatisticsRedisStreamKey            = "PROXY_STATISTICS_REDIS_STREAM_KEY"
-	envProxyStatisticsRedisStreamGroup          = "PROXY_STATISTICS_REDIS_STREAM_GROUP"
 	envProxyStatisticsRedisStreamMaxLen         = "PROXY_STATISTICS_REDIS_STREAM_MAXLEN"
 	envProxyStatisticsRedisStreamOverloadPolicy = "PROXY_STATISTICS_REDIS_STREAM_OVERLOAD_POLICY"
 	// Keep the historical environment name; policy keys are workspace IDs.
 	envProxyStatisticsWorkspaceOverloadPolicies = "PROXY_STATISTICS_TENANT_OVERLOAD_POLICIES"
 
-	defaultProxyStatisticsRedisStreamKey       = "magpie:proxy_statistics:stream"
-	defaultProxyStatisticsRedisStreamGroup     = "magpie:proxy_statistics:consumers"
 	defaultProxyStatisticsRedisStreamMaxLen    = 1_000_000
 	defaultProxyStatisticsStreamOverloadPolicy = statisticsOverloadPolicyBlock
 
@@ -74,6 +70,7 @@ var (
 )
 
 type proxyStatisticStreamConfig struct {
+	eventStream               string
 	enabled                   bool
 	streamKey                 string
 	groupName                 string
@@ -357,18 +354,17 @@ func proxyStatisticStreamSnapshot() (*redis.Client, proxyStatisticStreamConfig) 
 	return proxyStatisticStreamClient, proxyStatisticStreamCfg
 }
 
+func (cfg proxyStatisticStreamConfig) ledgerStream() string {
+	if cfg.eventStream != "" {
+		return cfg.eventStream
+	}
+	return cfg.streamKey
+}
+
 func resolveProxyStatisticStreamConfig() proxyStatisticStreamConfig {
 	enabled := support.GetEnvBool(envProxyStatisticsRedisStreamEnabled, true)
 
-	streamKey := strings.TrimSpace(support.GetEnv(envProxyStatisticsRedisStreamKey, defaultProxyStatisticsRedisStreamKey))
-	if streamKey == "" {
-		streamKey = defaultProxyStatisticsRedisStreamKey
-	}
-
-	groupName := strings.TrimSpace(support.GetEnv(envProxyStatisticsRedisStreamGroup, defaultProxyStatisticsRedisStreamGroup))
-	if groupName == "" {
-		groupName = defaultProxyStatisticsRedisStreamGroup
-	}
+	streamKey, groupName, eventStream := support.ProxyStatisticsStreamNames()
 
 	maxLen := int64(support.GetEnvInt(envProxyStatisticsRedisStreamMaxLen, defaultProxyStatisticsRedisStreamMaxLen))
 	if maxLen < 1 {
@@ -381,6 +377,7 @@ func resolveProxyStatisticStreamConfig() proxyStatisticStreamConfig {
 	return proxyStatisticStreamConfig{
 		enabled:                   enabled,
 		streamKey:                 streamKey,
+		eventStream:               eventStream,
 		groupName:                 groupName,
 		maxLen:                    maxLen,
 		overloadPolicy:            overloadPolicy,
@@ -718,7 +715,7 @@ func appendStreamMessagesToBuffer(ctx context.Context, messages []redis.XMessage
 			continue
 		}
 
-		stat.EventStream = cfg.streamKey
+		stat.EventStream = cfg.ledgerStream()
 		stat.EventID = msg.ID
 		// XAUTOCLAIM and pending recovery may overlap within the same buffer.
 		*buffer = append(*buffer, stat)
@@ -760,7 +757,7 @@ func flushStreamStatisticsBuffer(ctx context.Context, buffer *[]domain.ProxyStat
 	}
 	for _, stat := range *buffer {
 		_, found := tracked[stat.EventID]
-		if stat.EventID == "" || stat.EventStream != cfg.streamKey || !found {
+		if stat.EventID == "" || stat.EventStream != cfg.ledgerStream() || !found {
 			log.Error("Statistics stream buffer has inconsistent event metadata", "event_id", stat.EventID)
 			return false
 		}

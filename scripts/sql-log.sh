@@ -19,13 +19,13 @@ if ! docker info >/dev/null 2>&1; then
 fi
 
 suffix="$$-$(date +%s)"
-postgres="magpie-sqllog-postgres-${suffix}"
-redis="magpie-sqllog-redis-${suffix}"
+postgres="maglane-sqllog-postgres-${suffix}"
+redis="maglane-sqllog-redis-${suffix}"
 cleanup() { docker rm -f "$postgres" "$redis" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
 docker run -d --name "$postgres" \
-  -e POSTGRES_USER=magpie_ci -e POSTGRES_PASSWORD=magpie_ci -e POSTGRES_DB=magpie_ci \
+  -e POSTGRES_USER=maglane_ci -e POSTGRES_PASSWORD=maglane_ci -e POSTGRES_DB=maglane_ci \
   -p 127.0.0.1::5432 "${POSTGRES_IMAGE:-postgres:17}" \
   -c log_statement=all -c "log_line_prefix=SQL|%p|%v|" -c log_parameter_max_length=0 \
   -c log_min_error_statement=panic -c max_connections=300 \
@@ -35,7 +35,7 @@ postgres_port="$(docker port "$postgres" 5432/tcp | head -n1 | sed 's/.*://')"
 redis_port="$(docker port "$redis" 6379/tcp | head -n1 | sed 's/.*://')"
 
 deadline=$((SECONDS + ${STARTUP_TIMEOUT:-60}))
-until docker exec -e PGPASSWORD=magpie_ci "$postgres" psql -h 127.0.0.1 -U magpie_ci -d magpie_ci -tAc 'select 1' >/dev/null 2>&1; do
+until docker exec -e PGPASSWORD=maglane_ci "$postgres" psql -h 127.0.0.1 -U maglane_ci -d maglane_ci -tAc 'select 1' >/dev/null 2>&1; do
   if [ "$SECONDS" -ge "$deadline" ]; then
     echo "sql-log: PostgreSQL was not ready in time" >&2
     exit 1
@@ -43,9 +43,9 @@ until docker exec -e PGPASSWORD=magpie_ci "$postgres" psql -h 127.0.0.1 -U magpi
   sleep 1
 done
 
-export MAGPIE_TEST_POSTGRES_DSN="host=127.0.0.1 port=${postgres_port} user=magpie_ci password=magpie_ci dbname=magpie_ci sslmode=disable"
-export MAGPIE_TEST_REDIS_URL="redis://127.0.0.1:${redis_port}"
-export MAGPIE_TEST_QUEUE_REDIS_URL="redis://127.0.0.1:${redis_port}/13"
+export MAGLANE_TEST_POSTGRES_DSN="host=127.0.0.1 port=${postgres_port} user=maglane_ci password=maglane_ci dbname=maglane_ci sslmode=disable"
+export MAGLANE_TEST_REDIS_URL="redis://127.0.0.1:${redis_port}"
+export MAGLANE_TEST_QUEUE_REDIS_URL="redis://127.0.0.1:${redis_port}/13"
 
 # Each line of sql-log.tests is "package pattern". Packages run one at a time so
 # their statements do not interleave within a backend process.

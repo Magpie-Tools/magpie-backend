@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"magpie/internal/config"
+	"maglane/internal/config"
 	"math"
 	"os"
 	"strconv"

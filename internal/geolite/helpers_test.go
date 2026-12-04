@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/database"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	testdb "magpie/internal/testkit/db"
+	"maglane/internal/database"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	testdb "maglane/internal/testkit/db"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"

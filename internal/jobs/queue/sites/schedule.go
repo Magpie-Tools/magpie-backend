@@ -8,14 +8,14 @@ import (
 	"fmt"
 	"time"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 
 	"github.com/redis/go-redis/v9"
 )
 
 const scrapeScheduleKeyPrefix = "scrapesite_schedule:"
 const scrapeLeaseKeyPrefix = "scrapesite_lease:"
-const scrapeClaimSequenceKey = "magpie:queue:scrape:claim_sequence"
+const scrapeClaimSequenceKey = "maglane:queue:scrape:claim_sequence"
 
 //go:embed complete.lua
 var luaScrapeCompleteScript string

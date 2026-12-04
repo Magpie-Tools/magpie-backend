@@ -1,6 +1,6 @@
 package support
 
-import "magpie/internal/domain"
+import "maglane/internal/domain"
 
 func GetUserIdsFromList(users []domain.User) []uint {
 	userIds := make([]uint, 0, len(users))

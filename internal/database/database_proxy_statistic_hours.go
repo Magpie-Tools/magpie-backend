@@ -4,8 +4,8 @@ import (
 	"database/sql"
 	"time"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/platform/pg"
+	"maglane/internal/api/dto"
+	"maglane/internal/platform/pg"
 
 	"gorm.io/gorm"
 )

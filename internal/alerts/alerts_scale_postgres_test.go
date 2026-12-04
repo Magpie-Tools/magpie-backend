@@ -6,19 +6,19 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
-	"magpie/internal/security"
+	"maglane/internal/domain"
+	"maglane/internal/security"
 )
 
 // Run explicitly against disposable PostgreSQL with two CPUs:
-// MAGPIE_TEST_ALERT_SCALE=1 MAGPIE_TEST_POSTGRES_DSN=... GOMAXPROCS=2
+// MAGLANE_TEST_ALERT_SCALE=1 MAGLANE_TEST_POSTGRES_DSN=... GOMAXPROCS=2
 // go test ./internal/database -run TestAlertsScaleCadencePostgres -count=1 -v
 // This checks real reads/writes and transitions, not a mocked measurement loop.
-// Also set MAGPIE_TEST_ALERT_SCALE_DESTINATIONS=1 to queue one notification
+// Also set MAGLANE_TEST_ALERT_SCALE_DESTINATIONS=1 to queue one notification
 // per incident transition. This test never sends messages over the network.
 func TestAlertsScaleCadencePostgres(t *testing.T) {
-	if os.Getenv("MAGPIE_TEST_ALERT_SCALE") != "1" {
-		t.Skip("set MAGPIE_TEST_ALERT_SCALE=1 for the 200,000-rule cadence check")
+	if os.Getenv("MAGLANE_TEST_ALERT_SCALE") != "1" {
+		t.Skip("set MAGLANE_TEST_ALERT_SCALE=1 for the 200,000-rule cadence check")
 	}
 	db := setupAlertsPostgres(t)
 	sqlDB, err := db.DB()
@@ -30,7 +30,7 @@ func TestAlertsScaleCadencePostgres(t *testing.T) {
 	alertMust(t, db.Exec(`INSERT INTO alert_rules (workspace_id, name, metric, threshold, enabled, destination_ids, revision, status, sample_count, created_at, updated_at)
 SELECT w.id, 'Minimum routes ' || n, 'usable_routes', 1, TRUE, '[]'::jsonb, 1, 'unknown', 0, NOW(), NOW()
 FROM workspaces w CROSS JOIN generate_series(1, ?) n`, rulesPerWorkspace).Error)
-	withDestinations := os.Getenv("MAGPIE_TEST_ALERT_SCALE_DESTINATIONS") == "1"
+	withDestinations := os.Getenv("MAGLANE_TEST_ALERT_SCALE_DESTINATIONS") == "1"
 	if withDestinations {
 		target, err := security.EncryptProxySecret("scale-alerts@example.test")
 		alertMust(t, err)

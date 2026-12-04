@@ -8,13 +8,13 @@ import (
 	"strings"
 	"time"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/checkerconfig"
-	"magpie/internal/config"
-	"magpie/internal/domain"
-	"magpie/internal/readmodel"
-	"magpie/internal/security"
-	"magpie/internal/support/reputation"
+	"maglane/internal/api/dto"
+	"maglane/internal/checkerconfig"
+	"maglane/internal/config"
+	"maglane/internal/domain"
+	"maglane/internal/readmodel"
+	"maglane/internal/security"
+	"maglane/internal/support/reputation"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -22,7 +22,9 @@ import (
 
 func createDevelopmentFixtures(tx *gorm.DB, users []domain.User, options DevelopmentSeedOptions, result *DevelopmentSeedResult) error {
 	namespaceHash := sha256.Sum256([]byte(strings.Join(options.Emails, ",")))
-	namespace := "magpie-fixtures-" + hex.EncodeToString(namespaceHash[:6])
+	// A reset replaces workspace data only. Global judges seeded before the Maglane
+	// rename keep their magpie-fixtures names until the database is recreated.
+	namespace := "maglane-fixtures-" + hex.EncodeToString(namespaceHash[:6])
 	judges := make([]domain.JudgeWithRegex, 0, 4)
 	for i, scheme := range []string{"http", "https", "http", "https"} {
 		judge := domain.Judge{FullString: fmt.Sprintf("%s://judge-%d.%s.invalid/headers", scheme, i+1, namespace), CreatedAt: options.Now.AddDate(0, 0, -options.HistoryDays)}
@@ -348,7 +350,7 @@ func seedDevelopmentMeasurements(tx *gorm.DB, workspace domain.Workspace, proxie
 					metrics.BestAnonymity = level.Name
 				}
 				if day == 0 && i < 25 {
-					stat.ResponseBody = fmt.Sprintf("MAGPIE_DEVELOPMENT_FIXTURE = true\nREMOTE_ADDR = %s\nHTTP_USER_AGENT = Magpie development data\nCHECK_RESULT = %t\n", proxy.GetHost(), alive)
+					stat.ResponseBody = fmt.Sprintf("MAGLANE_DEVELOPMENT_FIXTURE = true\nREMOTE_ADDR = %s\nHTTP_USER_AGENT = Maglane development data\nCHECK_RESULT = %t\n", proxy.GetHost(), alive)
 				}
 				statistics = append(statistics, stat)
 				metrics.TotalChecks++
@@ -462,7 +464,7 @@ func seedDevelopmentAlerts(tx *gorm.DB, workspace domain.Workspace, index int, o
 	rotators := make([]domain.RotatingProxy, 4)
 	for i := range rotators {
 		rotators[i] = domain.RotatingProxy{WorkspaceID: workspace.ID, Name: []string{"HTTP general pool", "HTTPS reliable routes", "SOCKS5 authenticated", "SOCKS4 research"}[i],
-			InstanceID: "magpie-development-fixtures", InstanceName: "Development fixtures", InstanceRegion: "Local", ProtocolID: []int{1, 2, 4, 3}[i],
+			InstanceID: "maglane-development-fixtures", InstanceName: "Development fixtures", InstanceRegion: "Local", ProtocolID: []int{1, 2, 4, 3}[i],
 			ListenProtocolID: []int{1, 1, 4, 3}[i], ListenPort: uint16(20000 + index*4 + i), TransportProtocol: "tcp", ListenTransportProtocol: "tcp",
 			AuthRequired: i == 2, AuthUsername: "demo", AuthPassword: "FixtureRotator12345", ReputationLabels: domain.StringList{}, CreatedAt: workspace.CreatedAt, UpdatedAt: options.Now}
 		if i == 1 {
@@ -475,7 +477,7 @@ func seedDevelopmentAlerts(tx *gorm.DB, workspace domain.Workspace, index int, o
 	}
 	result.Rotators += len(rotators)
 	destinations := make([]domain.AlertDestination, 0, 2)
-	for i, target := range []string{"alerts@magpie-fixtures.invalid", "https://notifications.magpie-fixtures.invalid/webhook"} {
+	for i, target := range []string{"alerts@maglane-fixtures.invalid", "https://notifications.maglane-fixtures.invalid/webhook"} {
 		encrypted, err := security.EncryptProxySecret(target)
 		if err != nil {
 			return err

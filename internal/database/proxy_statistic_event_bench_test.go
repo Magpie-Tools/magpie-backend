@@ -8,16 +8,16 @@ import (
 	"testing"
 
 	"gorm.io/gorm"
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 // Run against an isolated PostgreSQL database. The baseline can overlay the
-// previous acceptance helper and set MAGPIE_BENCH_LEDGER_LEGACY_SCHEMA=true.
+// previous acceptance helper and set MAGLANE_BENCH_LEDGER_LEGACY_SCHEMA=true.
 func BenchmarkProxyStatisticEventLedgerPostgres(b *testing.B) {
 	for _, workers := range []int{1, 4} {
 		b.Run(fmt.Sprintf("batch5000/workers%d", workers), func(b *testing.B) {
 			db := setupProxyIngestionPostgresTest(b)
-			if os.Getenv("MAGPIE_BENCH_LEDGER_LEGACY_SCHEMA") == "true" {
+			if os.Getenv("MAGLANE_BENCH_LEDGER_LEGACY_SCHEMA") == "true" {
 				if err := db.Exec(`DROP TABLE proxy_statistic_events`).Error; err != nil {
 					b.Fatal(err)
 				}

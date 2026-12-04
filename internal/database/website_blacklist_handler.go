@@ -5,9 +5,9 @@ import (
 	"errors"
 	"time"
 
-	"magpie/internal/config"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
+	"maglane/internal/config"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
 
 	"gorm.io/gorm"
 )

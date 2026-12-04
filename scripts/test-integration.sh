@@ -23,8 +23,8 @@ if ! docker info >/dev/null 2>&1; then
 fi
 
 suffix="$$-$(date +%s)"
-postgres="magpie-it-postgres-${suffix}"
-redis="magpie-it-redis-${suffix}"
+postgres="maglane-it-postgres-${suffix}"
+redis="maglane-it-redis-${suffix}"
 timeout="${STARTUP_TIMEOUT:-60}"
 race_binary=""
 
@@ -35,7 +35,7 @@ cleanup() {
 trap cleanup EXIT
 
 docker run -d --name "$postgres" \
-  -e POSTGRES_USER=magpie_ci -e POSTGRES_PASSWORD=magpie_ci -e POSTGRES_DB=magpie_ci \
+  -e POSTGRES_USER=maglane_ci -e POSTGRES_PASSWORD=maglane_ci -e POSTGRES_DB=maglane_ci \
   -p 127.0.0.1::5432 "${POSTGRES_IMAGE:-postgres:17}" >/dev/null
 docker run -d --name "$redis" -p 127.0.0.1::6379 "${REDIS_IMAGE:-redis:7-alpine}" >/dev/null
 
@@ -45,7 +45,7 @@ redis_port="$(docker port "$redis" 6379/tcp | head -n1 | sed 's/.*://')"
 deadline=$((SECONDS + timeout))
 # The image restarts PostgreSQL once after initialization, so wait for a query
 # over TCP rather than for the first socket.
-until docker exec -e PGPASSWORD=magpie_ci "$postgres" psql -h 127.0.0.1 -U magpie_ci -d magpie_ci -tAc 'select 1' >/dev/null 2>&1; do
+until docker exec -e PGPASSWORD=maglane_ci "$postgres" psql -h 127.0.0.1 -U maglane_ci -d maglane_ci -tAc 'select 1' >/dev/null 2>&1; do
   if [ "$SECONDS" -ge "$deadline" ]; then
     echo "test-integration: PostgreSQL was not ready within ${timeout}s" >&2
     docker logs "$postgres" 2>&1 | tail -n 20 >&2
@@ -61,9 +61,9 @@ until [ "$(docker exec "$redis" redis-cli ping 2>/dev/null)" = "PONG" ]; do
   sleep 1
 done
 
-export MAGPIE_TEST_POSTGRES_DSN="host=127.0.0.1 port=${postgres_port} user=magpie_ci password=magpie_ci dbname=magpie_ci sslmode=disable"
-export MAGPIE_TEST_REDIS_URL="redis://127.0.0.1:${redis_port}"
-export MAGPIE_TEST_QUEUE_REDIS_URL="redis://127.0.0.1:${redis_port}/13"
+export MAGLANE_TEST_POSTGRES_DSN="host=127.0.0.1 port=${postgres_port} user=maglane_ci password=maglane_ci dbname=maglane_ci sslmode=disable"
+export MAGLANE_TEST_REDIS_URL="redis://127.0.0.1:${redis_port}"
+export MAGLANE_TEST_QUEUE_REDIS_URL="redis://127.0.0.1:${redis_port}/13"
 echo "test-integration: PostgreSQL on 127.0.0.1:${postgres_port}, Redis on 127.0.0.1:${redis_port}"
 
 if [ "$#" -eq 0 ]; then
@@ -72,7 +72,7 @@ fi
 
 go test "$@" -count=1
 if [ "${RACE:-1}" != "0" ]; then
-  race_binary="$(mktemp -t magpie-race.XXXXXX)"
-  go build -race -o "$race_binary" ./cmd/magpie
-  MAGPIE_TEST_BACKEND_BINARY="$race_binary" go test -race "$@" -count=1
+  race_binary="$(mktemp -t maglane-race.XXXXXX)"
+  go build -race -o "$race_binary" ./cmd/maglane
+  MAGLANE_TEST_BACKEND_BINARY="$race_binary" go test -race "$@" -count=1
 fi

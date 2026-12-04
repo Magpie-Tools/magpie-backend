@@ -4,8 +4,8 @@ import (
 	"net/netip"
 	"testing"
 
-	"magpie/internal/domain"
-	"magpie/internal/security"
+	"maglane/internal/domain"
+	"maglane/internal/security"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"

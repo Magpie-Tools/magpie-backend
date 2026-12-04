@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"magpie/internal/domain"
-	"magpie/internal/security"
-	"magpie/internal/workspace"
+	"maglane/internal/domain"
+	"maglane/internal/security"
+	"maglane/internal/workspace"
 )
 
 func TestIngestProxyUploadUsesExplicitWorkspaceID(t *testing.T) {

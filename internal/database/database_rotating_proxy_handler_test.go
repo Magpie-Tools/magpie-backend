@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/platform/schema"
-	"magpie/internal/security"
+	"maglane/internal/api/dto"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/platform/schema"
+	"maglane/internal/security"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"

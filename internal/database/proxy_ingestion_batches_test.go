@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"

@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"time"
 
-	"magpie/internal/checkpace"
-	"magpie/internal/platform/pg"
+	"maglane/internal/checkpace"
+	"maglane/internal/platform/pg"
 
 	"gorm.io/gorm"
 )

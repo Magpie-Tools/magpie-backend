@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/domain"
-	"magpie/internal/support"
-	workspaces "magpie/internal/workspace"
+	"maglane/internal/api/dto"
+	"maglane/internal/domain"
+	"maglane/internal/support"
+	workspaces "maglane/internal/workspace"
 )
 
 func TestCreateWorkspaceInvitationSurvivesEmailQueueFailure(t *testing.T) {
@@ -40,13 +40,13 @@ func TestCreateWorkspaceInvitationSurvivesEmailQueueFailure(t *testing.T) {
 	fixedNow := time.Now().UTC().Truncate(time.Second)
 	nowFn = func() time.Time { return fixedNow }
 	readEmailConfigFn = func() (support.EmailConfig, error) {
-		return support.EmailConfig{FromAddress: "magpie@example.test", SMTPHost: "smtp.example.test", SMTPPort: 587}, nil
+		return support.EmailConfig{FromAddress: "maglane@example.test", SMTPHost: "smtp.example.test", SMTPPort: 587}, nil
 	}
 	readWorkspaceInvitationConfigFn = func() (support.WorkspaceInvitationConfig, error) {
-		return support.WorkspaceInvitationConfig{PublicAppURL: "https://magpie.example.test", TTL: 7 * 24 * time.Hour}, nil
+		return support.WorkspaceInvitationConfig{PublicAppURL: "https://maglane.example.test", TTL: 7 * 24 * time.Hour}, nil
 	}
 	buildWorkspaceInvitationsURLFn = func(support.WorkspaceInvitationConfig) (string, error) {
-		return "https://magpie.example.test/invitations", nil
+		return "https://maglane.example.test/invitations", nil
 	}
 	queueCalls := 0
 	queueWorkspaceInvitationEmailFn = func(kind, toAddress, subject, body string) error {
@@ -115,13 +115,13 @@ func TestUpdateWorkspaceInvitationQueuesChangedEmailWithoutRenewingExpiry(t *tes
 	fixedNow := time.Now().UTC().Truncate(time.Second)
 	nowFn = func() time.Time { return fixedNow }
 	readEmailConfigFn = func() (support.EmailConfig, error) {
-		return support.EmailConfig{FromAddress: "magpie@example.test", SMTPHost: "smtp.example.test", SMTPPort: 587}, nil
+		return support.EmailConfig{FromAddress: "maglane@example.test", SMTPHost: "smtp.example.test", SMTPPort: 587}, nil
 	}
 	readWorkspaceInvitationConfigFn = func() (support.WorkspaceInvitationConfig, error) {
-		return support.WorkspaceInvitationConfig{PublicAppURL: "https://magpie.example.test", TTL: 7 * 24 * time.Hour}, nil
+		return support.WorkspaceInvitationConfig{PublicAppURL: "https://maglane.example.test", TTL: 7 * 24 * time.Hour}, nil
 	}
 	buildWorkspaceInvitationsURLFn = func(support.WorkspaceInvitationConfig) (string, error) {
-		return "https://magpie.example.test/invitations", nil
+		return "https://maglane.example.test/invitations", nil
 	}
 	type queuedEmail struct {
 		kind    string
@@ -169,7 +169,7 @@ func TestUpdateWorkspaceInvitationQueuesChangedEmailWithoutRenewingExpiry(t *tes
 		t.Fatalf("queued email count = %d, want 2", len(queued))
 	}
 	changed := queued[1]
-	if changed.kind != "workspace_invitation_changed" || changed.subject != "Your Magpie workspace invitation changed" {
+	if changed.kind != "workspace_invitation_changed" || changed.subject != "Your Maglane workspace invitation changed" {
 		t.Fatalf("changed email metadata = %#v", changed)
 	}
 	if !strings.Contains(changed.body, "Your invitation changed") || !strings.Contains(changed.body, "Billing access: <strong>Yes</strong>") {
@@ -258,7 +258,7 @@ func TestCreateWorkspaceInvitationReportsUnknownAccount(t *testing.T) {
 	request := workspaceInvitationHandlerRequest(t, owner.ID, workspace.ID, http.MethodPost, `{"email":"missing@example.test","role":"viewer","billing_admin":false}`)
 	recorder := httptest.NewRecorder()
 	createWorkspaceInvitation(recorder, request)
-	if recorder.Code != http.StatusNotFound || !strings.Contains(recorder.Body.String(), "No Magpie account") {
+	if recorder.Code != http.StatusNotFound || !strings.Contains(recorder.Body.String(), "No Maglane account") {
 		t.Fatalf("unknown account response = %d %s", recorder.Code, recorder.Body.String())
 	}
 }

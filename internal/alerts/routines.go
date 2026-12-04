@@ -10,14 +10,14 @@ import (
 
 	"github.com/charmbracelet/log"
 	"gorm.io/gorm"
-	"magpie/internal/api/dto"
-	"magpie/internal/domain"
-	"magpie/internal/security"
-	"magpie/internal/support"
+	"maglane/internal/api/dto"
+	"maglane/internal/domain"
+	"maglane/internal/security"
+	"maglane/internal/support"
 )
 
 func StartAlertEvaluationRoutine(ctx context.Context) {
-	err := support.RunWithLeader(ctx, "magpie:leader:alerts", support.DefaultLeadershipTTL, func(leaderCtx context.Context) {
+	err := support.RunWithLeader(ctx, "maglane:leader:alerts", support.DefaultLeadershipTTL, func(leaderCtx context.Context) {
 		ticker := time.NewTicker(time.Minute)
 		defer ticker.Stop()
 		for {
@@ -186,7 +186,7 @@ func sendAlertMessage(ctx context.Context, client *http.Client, message domain.A
 		if err != nil || !cfg.IsConfigured() {
 			return &support.AlertSendError{Message: "SMTP is not configured"}
 		}
-		if err := support.SendEmailContext(ctx, cfg, target, "Magpie alert "+event.Event+": "+event.RuleName, support.AlertEmailBody(event)); err != nil {
+		if err := support.SendEmailContext(ctx, cfg, target, "Maglane alert "+event.Event+": "+event.RuleName, support.AlertEmailBody(event)); err != nil {
 			return &support.AlertSendError{Message: "SMTP delivery failed"}
 		}
 		return nil

@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
-	"magpie/internal/platform/schema"
-	"magpie/internal/readmodel"
+	"maglane/internal/domain"
+	"maglane/internal/platform/schema"
+	"maglane/internal/readmodel"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"

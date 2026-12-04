@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"magpie/internal/config"
-	"magpie/internal/domain"
+	"maglane/internal/config"
+	"maglane/internal/domain"
 )
 
 func ParseTextToProxies(text string) []domain.Proxy {

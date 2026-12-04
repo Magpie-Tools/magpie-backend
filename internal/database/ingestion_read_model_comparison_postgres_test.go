@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
-	"magpie/internal/platform/schema"
-	"magpie/internal/readmodel"
+	"maglane/internal/domain"
+	"maglane/internal/platform/schema"
+	"maglane/internal/readmodel"
 
 	"gorm.io/gorm"
 )
@@ -28,19 +28,19 @@ import (
 // only public read-model functions, so the same harness runs on the base and
 // on the pilot revision.
 //
-// It is opt-in: set MAGPIE_TEST_READ_MODEL_COMPARISON to a file and each run
+// It is opt-in: set MAGLANE_TEST_READ_MODEL_COMPARISON to a file and each run
 // appends one JSON line to it. Run it alternately on both revisions against
 // the same otherwise idle PostgreSQL server; WAL is read server-wide.
-// MAGPIE_TEST_READ_MODEL_COMPARISON_LABEL names the revision in the output.
+// MAGLANE_TEST_READ_MODEL_COMPARISON_LABEL names the revision in the output.
 // The inventory and the rounds can be scaled with the _ROUTES, _OWNERS,
 // _SOURCES, _ROUNDS, _BATCH and _LAG_ROUNDS suffixes of the same variable.
 func TestReadModelComparisonPostgres(t *testing.T) {
-	output := os.Getenv("MAGPIE_TEST_READ_MODEL_COMPARISON")
+	output := os.Getenv("MAGLANE_TEST_READ_MODEL_COMPARISON")
 	if output == "" {
-		t.Skip("MAGPIE_TEST_READ_MODEL_COMPARISON is not set")
+		t.Skip("MAGLANE_TEST_READ_MODEL_COMPARISON is not set")
 	}
 	setting := func(suffix string, fallback int) int {
-		name := "MAGPIE_TEST_READ_MODEL_COMPARISON_" + suffix
+		name := "MAGLANE_TEST_READ_MODEL_COMPARISON_" + suffix
 		value := os.Getenv(name)
 		if value == "" {
 			return fallback
@@ -79,7 +79,7 @@ func TestReadModelComparisonPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	result := comparisonResult{
-		Label:        os.Getenv("MAGPIE_TEST_READ_MODEL_COMPARISON_LABEL"),
+		Label:        os.Getenv("MAGLANE_TEST_READ_MODEL_COMPARISON_LABEL"),
 		Shape:        shape,
 		StartedAt:    time.Now().UTC(),
 		InitialBuild: time.Since(seedStart).Milliseconds(),

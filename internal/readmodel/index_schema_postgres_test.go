@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/platform/schema"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/platform/schema"
 
 	"gorm.io/gorm"
 )

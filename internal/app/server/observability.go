@@ -7,7 +7,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
-	"magpie/internal/auth"
+	"maglane/internal/auth"
 	"net"
 	"net/http"
 	"runtime/debug"

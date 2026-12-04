@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"

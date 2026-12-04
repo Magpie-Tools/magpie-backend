@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/checkpace"
-	"magpie/internal/domain"
-	"magpie/internal/support"
+	"maglane/internal/checkpace"
+	"maglane/internal/domain"
+	"maglane/internal/support"
 )
 
 func TestCheckProxyWithRetries_PerformsInitialAttemptWhenRetriesZero(t *testing.T) {

@@ -3,8 +3,8 @@ package database
 import (
 	"testing"
 
-	"magpie/internal/domain"
-	"magpie/internal/workspace"
+	"maglane/internal/domain"
+	"maglane/internal/workspace"
 )
 
 func TestWorkspaceListCountsSharedRoutesAndEmptyMemberships(t *testing.T) {

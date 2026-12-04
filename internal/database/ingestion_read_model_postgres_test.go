@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
-	"magpie/internal/platform/schema"
-	"magpie/internal/readmodel"
+	"maglane/internal/domain"
+	"maglane/internal/platform/schema"
+	"maglane/internal/readmodel"
 
 	"gorm.io/gorm"
 )

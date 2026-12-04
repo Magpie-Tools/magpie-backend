@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/database"
+	"maglane/internal/database"
 )
 
 func TestOrphanCleanupRetriesInterruptedPassBeforeHourlyInterval(t *testing.T) {

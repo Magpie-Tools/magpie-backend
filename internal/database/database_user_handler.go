@@ -9,12 +9,12 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/config"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/support"
-	"magpie/internal/workspace"
+	"maglane/internal/api/dto"
+	"maglane/internal/config"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/support"
+	"maglane/internal/workspace"
 )
 
 func UpdateWorkspaceSettings(workspaceID, userID uint, settings dto.UserSettings) error {

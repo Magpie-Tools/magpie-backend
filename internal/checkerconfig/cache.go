@@ -16,8 +16,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/domain"
+	"maglane/internal/api/dto"
+	"maglane/internal/domain"
 
 	"github.com/charmbracelet/log"
 	"github.com/redis/go-redis/v9"
@@ -209,7 +209,7 @@ var state = struct {
 	ready      bool
 }{workspaces: make(map[uint]*Workspace)}
 
-const syncChannel = "magpie:checker_settings:invalidate"
+const syncChannel = "maglane:checker_settings:invalidate"
 
 var notificationOrigin = fmt.Sprintf("%d:%d", os.Getpid(), time.Now().UnixNano())
 

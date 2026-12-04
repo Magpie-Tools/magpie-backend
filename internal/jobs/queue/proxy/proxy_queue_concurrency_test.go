@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
-	"magpie/internal/security"
+	"maglane/internal/domain"
+	"maglane/internal/security"
 
 	"github.com/alicebob/miniredis/v2"
 	"github.com/redis/go-redis/v9"
@@ -21,7 +21,7 @@ func queueConcurrencyFixture(t *testing.T) (*RedisProxyQueue, *redis.Client, dom
 	t.Helper()
 	t.Setenv(envEncryptQueueCredentials, "false")
 	var options *redis.Options
-	if url := os.Getenv("MAGPIE_TEST_QUEUE_REDIS_URL"); url != "" {
+	if url := os.Getenv("MAGLANE_TEST_QUEUE_REDIS_URL"); url != "" {
 		var err error
 		options, err = redis.ParseURL(url)
 		if err != nil {

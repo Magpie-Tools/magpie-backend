@@ -3,7 +3,7 @@ package database
 import (
 	"strings"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 
 	"gorm.io/gorm"
 )

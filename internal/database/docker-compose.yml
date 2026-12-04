@@ -1,11 +1,11 @@
 services:
   postgres:
     image: postgres:17
-    container_name: magpie_db
+    container_name: maglane_db
     environment:
-      POSTGRES_USER: admin
+      POSTGRES_USER: maglane_user
       POSTGRES_PASSWORD: admin
-      POSTGRES_DB: magpie
+      POSTGRES_DB: maglane
     ports:
       - "5434:5432"
     volumes:
@@ -14,7 +14,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: magpie_redis
+    container_name: maglane_redis
     ports:
       - "8946:6379"
     command: ["redis-server", "--appendonly", "yes"]

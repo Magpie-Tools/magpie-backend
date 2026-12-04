@@ -3,12 +3,12 @@ package database
 import (
 	"fmt"
 
-	"magpie/internal/config"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/platform/schema"
-	"magpie/internal/readmodel"
-	"magpie/internal/support"
+	"maglane/internal/config"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/platform/schema"
+	"maglane/internal/readmodel"
+	"maglane/internal/support"
 
 	"github.com/charmbracelet/log"
 	"gorm.io/driver/postgres"

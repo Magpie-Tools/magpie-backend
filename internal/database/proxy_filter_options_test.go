@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 func TestProxyFilterOptionsPreserveExactValuesAndLifecycleScope(t *testing.T) {

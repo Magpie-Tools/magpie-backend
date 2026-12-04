@@ -3,8 +3,8 @@ package graphql
 import (
 	"sort"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/database"
+	"maglane/internal/api/dto"
+	"maglane/internal/database"
 
 	gql "github.com/graphql-go/graphql"
 )

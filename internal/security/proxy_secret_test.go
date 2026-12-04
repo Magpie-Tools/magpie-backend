@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"magpie/internal/config"
+	"maglane/internal/config"
 )
 
 const testEncryptionKey = "unit-test-encryption-key"

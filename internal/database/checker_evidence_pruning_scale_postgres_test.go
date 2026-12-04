@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	testdb "magpie/internal/testkit/db"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	testdb "maglane/internal/testkit/db"
 
 	"gorm.io/gorm"
 )
@@ -20,7 +20,7 @@ import (
 func TestCheckerEvidencePrunePageBoundsPopulatedInventoryPostgres(t *testing.T) {
 	db := setupProxyIngestionPostgresTest(t)
 	routes := 10000
-	if value := os.Getenv("MAGPIE_TEST_EVIDENCE_PRUNE_ROUTES"); value != "" {
+	if value := os.Getenv("MAGLANE_TEST_EVIDENCE_PRUNE_ROUTES"); value != "" {
 		parsed, err := strconv.Atoi(value)
 		if err != nil || parsed < 1000 {
 			t.Fatal("invalid evidence prune route count", value)
@@ -74,7 +74,7 @@ SELECT w.id,'current','tcp',n,1,TRUE,n,CURRENT_TIMESTAMP FROM workspaces w CROSS
 		t.Fatal(err)
 	}
 	t.Logf("ownership indexes=%v", ownershipIndexes)
-	if path := os.Getenv("MAGPIE_TEST_EVIDENCE_PRUNE_BASELINE_SQL"); path != "" {
+	if path := os.Getenv("MAGLANE_TEST_EVIDENCE_PRUNE_BASELINE_SQL"); path != "" {
 		baseline, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
@@ -240,7 +240,7 @@ FROM proxy_latest_statistics`, obsoleteKey).Scan(&remaining).Error; err != nil {
 
 func writeEvidencePruneArtifact(t *testing.T, name string, data []byte) {
 	t.Helper()
-	directory := os.Getenv("MAGPIE_TEST_EVIDENCE_PRUNE_EVIDENCE_DIR")
+	directory := os.Getenv("MAGLANE_TEST_EVIDENCE_PRUNE_EVIDENCE_DIR")
 	if directory == "" {
 		return
 	}

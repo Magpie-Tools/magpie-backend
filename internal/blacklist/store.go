@@ -11,9 +11,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"magpie/internal/database"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
+	"maglane/internal/database"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
 
 	"gorm.io/gorm"
 )

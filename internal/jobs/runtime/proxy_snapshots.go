@@ -5,15 +5,15 @@ import (
 	"errors"
 	"time"
 
-	"magpie/internal/database"
-	"magpie/internal/support"
+	"maglane/internal/database"
+	"maglane/internal/support"
 
 	"github.com/charmbracelet/log"
 )
 
 const (
 	proxySnapshotInterval = 10 * time.Minute
-	proxySnapshotLockKey  = "magpie:leader:proxy_snapshots"
+	proxySnapshotLockKey  = "maglane:leader:proxy_snapshots"
 )
 
 func StartProxySnapshotRoutine(ctx context.Context) {

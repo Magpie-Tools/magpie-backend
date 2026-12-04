@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"time"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/database"
-	"magpie/internal/domain"
-	sitequeue "magpie/internal/jobs/queue/sites"
-	"magpie/internal/scrapestore"
+	"maglane/internal/api/dto"
+	"maglane/internal/database"
+	"maglane/internal/domain"
+	sitequeue "maglane/internal/jobs/queue/sites"
+	"maglane/internal/scrapestore"
 )
 
 var updateScrapeSourceSubscriptionSettings = scrapestore.UpdateScrapeSourceSettings

@@ -3,10 +3,10 @@ package graphql
 import (
 	"time"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/dashboard"
-	"magpie/internal/database"
-	"magpie/internal/domain"
+	"maglane/internal/api/dto"
+	"maglane/internal/dashboard"
+	"maglane/internal/database"
+	"maglane/internal/domain"
 
 	gql "github.com/graphql-go/graphql"
 )

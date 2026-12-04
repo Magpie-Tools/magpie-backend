@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-IMAGE="${MAGPIE_BACKEND_IMAGE:-kuuchen/magpie-backend}"
+IMAGE="${MAGLANE_BACKEND_IMAGE-${MAGPIE_BACKEND_IMAGE-}}"
+IMAGE="${IMAGE:-maglane/backend}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
@@ -23,7 +24,7 @@ fi
 build_time="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 push_latest="${PUSH_LATEST:-1}"
 platforms="${DOCKER_PLATFORMS:-linux/amd64,linux/arm64}"
-builder="${BUILDX_BUILDER:-magpie-backend-multiarch}"
+builder="${BUILDX_BUILDER:-maglane-backend-multiarch}"
 
 if ! docker buildx inspect "${builder}" >/dev/null 2>&1; then
   docker buildx create --name "${builder}" --driver docker-container --use >/dev/null

@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"strings"
 
-	"magpie/internal/api/dto"
+	"maglane/internal/api/dto"
 )
 
 func FormatScrapeSource(source dto.ScrapeSiteInfo, outputFormat string) string {

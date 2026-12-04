@@ -5,15 +5,15 @@ import (
 	"errors"
 	"time"
 
-	"magpie/internal/database"
-	"magpie/internal/support"
+	"maglane/internal/database"
+	"maglane/internal/support"
 
 	"github.com/charmbracelet/log"
 )
 
 const (
 	proxyHistoryInterval = time.Hour
-	proxyHistoryLockKey  = "magpie:leader:proxy_history"
+	proxyHistoryLockKey  = "maglane:leader:proxy_history"
 )
 
 func StartProxyHistoryRoutine(ctx context.Context) {

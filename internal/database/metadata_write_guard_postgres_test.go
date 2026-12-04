@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/platform/schema"
-	testdb "magpie/internal/testkit/db"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/platform/schema"
+	testdb "maglane/internal/testkit/db"
 
 	"gorm.io/gorm"
 )
@@ -106,7 +106,7 @@ OR port<>3128 OR hash<>decode(md5(id::text),'hex')`).Scan(&unexpected).Error; er
 				guardedWAL += wal
 			}
 			t.Logf("%s metadata_rows=512 inventory=10000 trial=%d execution_ms=%v WAL_records=%v WAL_bytes=%v", phase.name, trial, plan[0]["Execution Time"], root["WAL Records"], root["WAL Bytes"])
-			if directory := os.Getenv("MAGPIE_TEST_WRITE_GUARD_EVIDENCE_DIR"); directory != "" {
+			if directory := os.Getenv("MAGLANE_TEST_WRITE_GUARD_EVIDENCE_DIR"); directory != "" {
 				if err := os.MkdirAll(directory, 0700); err != nil {
 					t.Fatal(err)
 				}

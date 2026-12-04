@@ -4,8 +4,8 @@ import (
 	"slices"
 	"sort"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/domain"
+	"maglane/internal/api/dto"
+	"maglane/internal/domain"
 
 	"gorm.io/gorm"
 )

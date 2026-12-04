@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/support"
+	"maglane/internal/support"
 	"runtime"
 )
 

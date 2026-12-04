@@ -1,6 +1,6 @@
 # Make workspaces the ownership and capacity boundary
 
-Magpie uses a workspace as its resource, collaboration, quota, and subscription boundary. Users gain access through memberships. The workspace owns managed proxies, tags, judges, scrape sources, rotators, operational settings, capacity, usage, and its subscription. Capacity cannot be contributed or withdrawn by members. Every existing user receives a personal workspace during migration, and all user-owned resources move to that workspace so Magpie has one ownership path.
+Maglane uses a workspace as its resource, collaboration, quota, and subscription boundary. Users gain access through memberships. The workspace owns managed proxies, tags, judges, scrape sources, rotators, operational settings, capacity, usage, and its subscription. Capacity cannot be contributed or withdrawn by members. Every existing user receives a personal workspace during migration, and all user-owned resources move to that workspace so Maglane has one ownership path.
 
 ## Considered options
 

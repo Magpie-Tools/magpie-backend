@@ -4,7 +4,7 @@ import (
 	"context"
 	"sync"
 
-	"magpie/internal/checkpace"
+	"maglane/internal/checkpace"
 )
 
 // Runtime owns the checker's shared batchers, the failure tracker, the

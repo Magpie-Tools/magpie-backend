@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	workspaces "magpie/internal/workspace"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	workspaces "maglane/internal/workspace"
 )
 
 func TestAlertAPIRolesIsolationAndWriteOnlyDestinations(t *testing.T) {

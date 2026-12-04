@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/config"
-	"magpie/internal/support"
+	"maglane/internal/config"
+	"maglane/internal/support"
 )
 
 func TestTriggerGeoLiteUpdate_RunsProxyGeoRefreshAfterSuccessfulUpdate(t *testing.T) {

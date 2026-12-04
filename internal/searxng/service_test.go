@@ -12,9 +12,9 @@ import (
 
 	"gorm.io/gorm"
 
-	"magpie/internal/config"
-	"magpie/internal/domain"
-	testdb "magpie/internal/testkit/db"
+	"maglane/internal/config"
+	"maglane/internal/domain"
+	testdb "maglane/internal/testkit/db"
 )
 
 type acceptAllProber struct{}
@@ -1011,7 +1011,7 @@ func TestServiceRunNow_ExpandsReposProbesProxiesAndCoolsDownRejections(t *testin
 				w.Header().Set("Content-Type", "text/plain")
 				_, _ = w.Write([]byte("45.10.20.1:8080\n45.10.20.2:3128\n45.10.20.3:1080\n"))
 			case "/org/free-proxies/main/proxies/proxies.json":
-				// Split JSON fields that Magpie's scraper cannot parse -> must fail probe.
+				// Split JSON fields that Maglane's scraper cannot parse -> must fail probe.
 				w.Header().Set("Content-Type", "application/json")
 				_, _ = w.Write([]byte(`[{"ip":"45.10.20.1","port":8080}]`))
 			default:

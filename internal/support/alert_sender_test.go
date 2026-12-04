@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/api/dto"
+	"maglane/internal/api/dto"
 )
 
 type alertRoundTripper func(*http.Request) (*http.Response, error)
@@ -33,7 +33,10 @@ func TestAlertWebhookPayloadsSigningRateLimitAndSecretRedaction(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if r.Header.Get("X-Magpie-Delivery-ID") != "42" {
+				if r.UserAgent() != "Maglane-Alerts/1" {
+					t.Fatalf("unexpected User-Agent %q", r.UserAgent())
+				}
+				if r.Header.Get("X-Maglane-Delivery-ID") != "42" || r.Header.Get("X-Magpie-Delivery-ID") != "42" {
 					t.Fatal("missing delivery identity")
 				}
 				var payload map[string]any
@@ -43,7 +46,8 @@ func TestAlertWebhookPayloadsSigningRateLimitAndSecretRedaction(t *testing.T) {
 				if kind == "webhook" {
 					mac := hmac.New(sha256.New, []byte("shared-secret"))
 					_, _ = mac.Write(body)
-					if r.Header.Get("X-Magpie-Signature") != "sha256="+hex.EncodeToString(mac.Sum(nil)) {
+					want := "sha256=" + hex.EncodeToString(mac.Sum(nil))
+					if r.Header.Get("X-Maglane-Signature") != want || r.Header.Get("X-Magpie-Signature") != want {
 						t.Fatal("invalid signature")
 					}
 					if payload["incident_id"] != float64(17) {
@@ -176,7 +180,7 @@ func TestAlertMentionsOnlyAllowTheConfiguredAudience(t *testing.T) {
 			} else if _, exists := allowed["roles"]; exists {
 				t.Fatal("extra roles allowed")
 			}
-			if !strings.HasPrefix(text, prefix+"Magpie:") || strings.Contains(strings.TrimPrefix(text, prefix), "@everyone") || strings.Contains(strings.TrimPrefix(text, prefix), "<@&") || strings.Contains(strings.TrimPrefix(text, prefix), "@here") {
+			if !strings.HasPrefix(text, prefix+"Maglane:") || strings.Contains(strings.TrimPrefix(text, prefix), "@everyone") || strings.Contains(strings.TrimPrefix(text, prefix), "<@&") || strings.Contains(strings.TrimPrefix(text, prefix), "@here") {
 				t.Fatal("a rule or workspace name introduced an unintended Discord ping")
 			}
 		})
@@ -193,7 +197,7 @@ func TestAlertMentionsOnlyAllowTheConfiguredAudience(t *testing.T) {
 				prefix = "<!" + mode + ">\n"
 			}
 			body := strings.TrimPrefix(text, prefix)
-			if !strings.HasPrefix(text, prefix+"Magpie:") || strings.Contains(body, "<!here>") || strings.Contains(body, "<!subteam^") || strings.Contains(body, "@everyone") || payload["parse"] != "none" || payload["link_names"] != false {
+			if !strings.HasPrefix(text, prefix+"Maglane:") || strings.Contains(body, "<!here>") || strings.Contains(body, "<!subteam^") || strings.Contains(body, "@everyone") || payload["parse"] != "none" || payload["link_names"] != false {
 				t.Fatal("a rule or workspace name introduced an unintended Slack ping")
 			}
 		})

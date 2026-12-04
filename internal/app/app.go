@@ -15,19 +15,19 @@ import (
 	"github.com/joho/godotenv"
 	"github.com/redis/go-redis/v9"
 
-	"magpie/internal/app/bootstrap"
-	"magpie/internal/app/server"
-	"magpie/internal/auth"
-	"magpie/internal/checkpace"
-	"magpie/internal/config"
-	"magpie/internal/dashboard"
-	"magpie/internal/database"
-	proxyqueue "magpie/internal/jobs/queue/proxy"
-	sitequeue "magpie/internal/jobs/queue/sites"
-	"magpie/internal/jobs/runtime"
-	"magpie/internal/searxng"
-	"magpie/internal/security"
-	"magpie/internal/support"
+	"maglane/internal/app/bootstrap"
+	"maglane/internal/app/server"
+	"maglane/internal/auth"
+	"maglane/internal/checkpace"
+	"maglane/internal/config"
+	"maglane/internal/dashboard"
+	"maglane/internal/database"
+	proxyqueue "maglane/internal/jobs/queue/proxy"
+	sitequeue "maglane/internal/jobs/queue/sites"
+	"maglane/internal/jobs/runtime"
+	"maglane/internal/searxng"
+	"maglane/internal/security"
+	"maglane/internal/support"
 )
 
 const (
@@ -99,7 +99,7 @@ func Run() error {
 	rootCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	redisClient, err := support.GetRedisClient()
+	redisClient, err := support.GetRedisClientContext(rootCtx)
 	if err != nil {
 		log.Warn("Redis unavailable at startup; continuing in degraded mode", "error", err)
 	}

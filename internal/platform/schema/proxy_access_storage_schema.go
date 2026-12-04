@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/security"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/security"
 
 	"gorm.io/gorm"
 )

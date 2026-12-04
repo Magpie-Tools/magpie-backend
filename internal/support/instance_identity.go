@@ -1,15 +1,16 @@
 package support
 
 import (
-	"magpie/internal/instanceid"
+	"maglane/internal/instanceid"
+	"maglane/internal/platform/envvar"
 	"strings"
 	"sync"
 )
 
 const (
-	envInstanceID     = "MAGPIE_INSTANCE_ID"
-	envInstanceName   = "MAGPIE_INSTANCE_NAME"
-	envInstanceRegion = "MAGPIE_INSTANCE_REGION"
+	envInstanceID     = "MAGLANE_INSTANCE_ID"
+	envInstanceName   = "MAGLANE_INSTANCE_NAME"
+	envInstanceRegion = "MAGLANE_INSTANCE_REGION"
 )
 
 var (
@@ -25,7 +26,7 @@ func GetInstanceID() string {
 
 func GetInstanceName() string {
 	instanceNameOnce.Do(func() {
-		value := strings.TrimSpace(GetEnv(envInstanceName, ""))
+		value := strings.TrimSpace(envvar.GetRenamed(envInstanceName))
 		if value == "" {
 			value = GetInstanceID()
 		}
@@ -36,7 +37,7 @@ func GetInstanceName() string {
 
 func GetInstanceRegion() string {
 	instanceRegOnce.Do(func() {
-		value := strings.TrimSpace(GetEnv(envInstanceRegion, ""))
+		value := strings.TrimSpace(envvar.GetRenamed(envInstanceRegion))
 		if value == "" {
 			value = "Unknown"
 		}

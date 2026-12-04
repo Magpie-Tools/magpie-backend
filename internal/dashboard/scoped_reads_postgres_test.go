@@ -3,8 +3,8 @@ package dashboard
 import (
 	"context"
 	"encoding/json"
-	"magpie/internal/api/dto"
-	"magpie/internal/evidence"
+	"maglane/internal/api/dto"
+	"maglane/internal/evidence"
 	"reflect"
 	"testing"
 )

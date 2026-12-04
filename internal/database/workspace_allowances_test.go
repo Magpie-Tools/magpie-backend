@@ -9,12 +9,12 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/checkerconfig"
-	"magpie/internal/checkpace"
-	"magpie/internal/config"
-	"magpie/internal/domain"
-	workspaces "magpie/internal/workspace"
+	"maglane/internal/api/dto"
+	"maglane/internal/checkerconfig"
+	"maglane/internal/checkpace"
+	"maglane/internal/config"
+	"maglane/internal/domain"
+	workspaces "maglane/internal/workspace"
 
 	"gorm.io/gorm"
 )

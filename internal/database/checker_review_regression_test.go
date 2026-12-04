@@ -11,12 +11,12 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
-	"magpie/internal/api/dto"
-	"magpie/internal/checkerconfig"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/platform/schema"
-	"magpie/internal/readmodel"
+	"maglane/internal/api/dto"
+	"maglane/internal/checkerconfig"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/platform/schema"
+	"maglane/internal/readmodel"
 )
 
 func seedCheckerTag(t *testing.T, db *gorm.DB, workspaceID uint, name string) domain.ProxyTag {
@@ -370,7 +370,7 @@ func TestSmallSourceHealthAggregatesCandidatesPostgres(t *testing.T) {
 	}
 	// Increase this to one million for the review's synthetic workload.
 	routes := 10000
-	if value := os.Getenv("MAGPIE_TEST_CHECKER_SOURCE_ROUTES"); value != "" {
+	if value := os.Getenv("MAGLANE_TEST_CHECKER_SOURCE_ROUTES"); value != "" {
 		parsed, err := strconv.Atoi(value)
 		if err != nil || parsed < 1 {
 			t.Fatal("invalid source benchmark size", value)

@@ -5,7 +5,7 @@ import "testing"
 func TestDevelopmentFixturesEnabled(t *testing.T) {
 	previous := InProductionMode
 	t.Cleanup(func() { InProductionMode = previous })
-	for _, key := range []string{envAppEnvironment, envRuntimeEnvironment, envGoEnvironment, envMagpieEnvironment} {
+	for _, key := range []string{envAppEnvironment, envRuntimeEnvironment, envGoEnvironment, envMaglaneEnvironment} {
 		t.Setenv(key, "")
 	}
 	for _, test := range []struct {

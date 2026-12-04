@@ -10,7 +10,7 @@ import (
 	"github.com/go-rod/rod/lib/defaults"
 	"github.com/go-rod/rod/lib/launcher"
 	"github.com/go-rod/rod/lib/proto"
-	"magpie/internal/support"
+	"maglane/internal/support"
 	"net"
 	"net/http"
 	"net/http/httptest"

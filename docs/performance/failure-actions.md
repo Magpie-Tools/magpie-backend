@@ -42,7 +42,7 @@ lifecycle cleanup with source-statistics aggregation, rather than overall
 checker throughput. The measured query count is identical for both actions.
 
 The test also verifies source counts, filter indexes, tag cascades, capacity
-usage, and reimport behavior. Run it with `MAGPIE_TEST_POSTGRES_DSN` set:
+usage, and reimport behavior. Run it with `MAGLANE_TEST_POSTGRES_DSN` set:
 
 ```sh
 go test ./internal/database -run '^TestFailureActionsPostgresLifecycleAndOperationBudget$' -count=1 -v

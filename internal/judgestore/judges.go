@@ -1,8 +1,8 @@
 package judgestore
 
 import (
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
 	"time"
 )
 

@@ -11,11 +11,11 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
-	"magpie/internal/api/dto"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/platform/schema"
-	"magpie/internal/readmodel"
+	"maglane/internal/api/dto"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/platform/schema"
+	"maglane/internal/readmodel"
 )
 
 type bulkDeleteQueryLog struct {
@@ -113,11 +113,11 @@ SELECT workspace_id,proxy_id,? FROM user_proxies WHERE workspace_id=? AND proxy_
 	return db, a, b
 }
 
-// Increase MAGPIE_TEST_BULK_DELETE_ROUTES to 70000 to cover the reported scale
+// Increase MAGLANE_TEST_BULK_DELETE_ROUTES to 70000 to cover the reported scale
 // and the extended-protocol limit, using an isolated schema and real cascades.
 func TestBulkProxyDeletionPostgres(t *testing.T) {
 	routes := 2*pg.DeleteChunkSize + 1
-	if value := os.Getenv("MAGPIE_TEST_BULK_DELETE_ROUTES"); value != "" {
+	if value := os.Getenv("MAGLANE_TEST_BULK_DELETE_ROUTES"); value != "" {
 		parsed, err := strconv.Atoi(value)
 		if err != nil || parsed < routes {
 			t.Fatalf("invalid bulk deletion size %q", value)

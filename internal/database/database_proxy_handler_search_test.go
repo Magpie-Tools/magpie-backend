@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"magpie/internal/api/dto"
+	"maglane/internal/api/dto"
 )
 
 func TestProxyMatchesSearch(t *testing.T) {

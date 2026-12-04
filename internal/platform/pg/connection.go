@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"magpie/internal/support"
+	"maglane/internal/support"
 
 	"github.com/charmbracelet/log"
 	"github.com/jackc/pgx/v5"
@@ -45,8 +45,8 @@ func GetDSN() string {
 func BuildDSN() string {
 	dbHost := support.GetEnv("DB_HOST", "localhost")
 	dbPort := support.GetEnv("DB_PORT", "5434")
-	dbName := support.GetEnv("DB_NAME", "magpie")
-	dbUser := support.GetEnv("DB_USERNAME", "magpie_user")
+	dbName := support.GetEnv("DB_NAME", "maglane")
+	dbUser := support.GetEnv("DB_USERNAME", "maglane_user")
 	// Default to empty instead of a shared hardcoded secret.
 	dbPassword := support.GetEnv("DB_PASSWORD", "")
 	dbSSLMode := resolveDBSSLMode()

@@ -69,7 +69,7 @@ func (c Client) Check(ctx context.Context, apiKey, ip string, maxAgeInDays uint3
 	}
 	req.Header.Set("Key", apiKey)
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "magpie-abuseipdb/1.0")
+	req.Header.Set("User-Agent", "maglane-abuseipdb/1.0")
 
 	httpClient := c.HTTPClient
 	if httpClient == nil {

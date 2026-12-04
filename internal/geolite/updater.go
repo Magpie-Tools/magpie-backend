@@ -16,12 +16,12 @@ import (
 	"github.com/charmbracelet/log"
 	"golang.org/x/sync/singleflight"
 
-	"magpie/internal/config"
+	"maglane/internal/config"
 )
 
 const (
 	maxMindDownloadURL = "https://download.maxmind.com/app/geoip_download"
-	userAgent          = "magpie-geolite-updater/1.0"
+	userAgent          = "maglane-geolite-updater/1.0"
 )
 
 var (

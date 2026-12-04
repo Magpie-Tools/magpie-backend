@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/domain"
+	"maglane/internal/api/dto"
+	"maglane/internal/domain"
 )
 
 func TestBackendLongevityRenewedRotatorCertificate(t *testing.T) {

@@ -1,6 +1,6 @@
 package schema
 
-import "magpie/internal/domain"
+import "maglane/internal/domain"
 
 import (
 	"fmt"
@@ -10,8 +10,8 @@ import (
 	"strings"
 )
 
-import "magpie/internal/platform/pg"
-import "magpie/internal/support"
+import "maglane/internal/platform/pg"
+import "maglane/internal/support"
 
 func DefaultMigrations() []any {
 	return []any{

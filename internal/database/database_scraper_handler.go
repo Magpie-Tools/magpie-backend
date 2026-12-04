@@ -7,15 +7,15 @@ import (
 	"strings"
 	"time"
 
-	"magpie/internal/api/dto"
+	"maglane/internal/api/dto"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"magpie/internal/domain"
-	"magpie/internal/evidence"
-	"magpie/internal/platform/pg"
-	"magpie/internal/readmodel"
+	"maglane/internal/domain"
+	"maglane/internal/evidence"
+	"maglane/internal/platform/pg"
+	"maglane/internal/readmodel"
 )
 
 func AssociateProxiesToScrapeSite(siteID uint64, proxies []domain.Proxy) error {

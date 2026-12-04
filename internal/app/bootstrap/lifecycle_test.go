@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/checkpace"
-	"magpie/internal/jobs/checker"
+	"maglane/internal/checkpace"
+	"maglane/internal/jobs/checker"
 )
 
 func TestShutdownWaitsForLastProducerBeforeFinalConsumerFlush(t *testing.T) {

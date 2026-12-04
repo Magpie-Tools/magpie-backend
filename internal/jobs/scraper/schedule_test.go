@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/checkpace"
-	"magpie/internal/domain"
-	sitequeue "magpie/internal/jobs/queue/sites"
-	"magpie/internal/platform/pg"
+	"maglane/internal/checkpace"
+	"maglane/internal/domain"
+	sitequeue "maglane/internal/jobs/queue/sites"
+	"maglane/internal/platform/pg"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"

@@ -6,12 +6,12 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/database"
-	"magpie/internal/domain"
-	"magpie/internal/platform/schema"
-	"magpie/internal/security"
-	"magpie/internal/support"
-	"magpie/internal/workspace"
+	"maglane/internal/database"
+	"maglane/internal/domain"
+	"maglane/internal/platform/schema"
+	"maglane/internal/security"
+	"maglane/internal/support"
+	"maglane/internal/workspace"
 
 	"gorm.io/gorm"
 )

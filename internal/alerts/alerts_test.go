@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"magpie/internal/api/dto"
-	"magpie/internal/domain"
-	testdb "magpie/internal/testkit/db"
+	"maglane/internal/api/dto"
+	"maglane/internal/domain"
+	testdb "maglane/internal/testkit/db"
 )
 
 func alertMust(t *testing.T, err error) {

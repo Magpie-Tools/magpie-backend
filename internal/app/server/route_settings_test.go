@@ -14,14 +14,14 @@ import (
 
 	gql "github.com/graphql-go/graphql"
 
-	"magpie/internal/config"
-	"magpie/internal/database"
-	"magpie/internal/domain"
-	gqlschema "magpie/internal/graphql"
-	"magpie/internal/jobs/checker/judges"
-	"magpie/internal/judgestore"
-	"magpie/internal/platform/pg"
-	"magpie/internal/workspace"
+	"maglane/internal/config"
+	"maglane/internal/database"
+	"maglane/internal/domain"
+	gqlschema "maglane/internal/graphql"
+	"maglane/internal/jobs/checker/judges"
+	"maglane/internal/judgestore"
+	"maglane/internal/platform/pg"
+	"maglane/internal/workspace"
 )
 
 func setupSettingsAPITest(t *testing.T) (uint, uint) {

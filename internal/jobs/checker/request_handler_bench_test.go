@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"magpie/internal/domain"
-	"magpie/internal/support"
+	"maglane/internal/domain"
+	"maglane/internal/support"
 )
 
 func BenchmarkProxyCheckRequest(b *testing.B) {

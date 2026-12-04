@@ -7,8 +7,8 @@ import (
 	"sort"
 	"testing"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/domain"
+	"maglane/internal/api/dto"
+	"maglane/internal/domain"
 )
 
 func TestProxyLifecycleFilters(t *testing.T) {

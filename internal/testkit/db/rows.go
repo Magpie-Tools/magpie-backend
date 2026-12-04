@@ -3,7 +3,7 @@ package testdb
 import (
 	"testing"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 
 	"gorm.io/gorm"
 )

@@ -6,7 +6,7 @@ import (
 	"sync/atomic"
 	"unsafe"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 type judgeEntry struct {

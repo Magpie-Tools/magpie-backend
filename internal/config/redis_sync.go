@@ -12,8 +12,8 @@ import (
 )
 
 const (
-	redisConfigKey     = "magpie:config:settings"
-	redisConfigChannel = "magpie:config:updates"
+	redisConfigKey     = "maglane:config:settings"
+	redisConfigChannel = "maglane:config:updates"
 	redisOpTimeout     = 5 * time.Second
 )
 

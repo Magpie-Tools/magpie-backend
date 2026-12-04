@@ -19,7 +19,7 @@ import (
 func TestProxyFilterOptionsScalePostgres(t *testing.T) {
 	db := setupProxyIngestionPostgresTest(t)
 	routes := 10000
-	if value := os.Getenv("MAGPIE_TEST_FILTER_ROUTES"); value != "" {
+	if value := os.Getenv("MAGLANE_TEST_FILTER_ROUTES"); value != "" {
 		n, err := strconv.Atoi(value)
 		if err != nil || n < 1024 {
 			t.Fatal("invalid filter fixture route count", value)
@@ -145,7 +145,7 @@ func measureFilterOptions(t *testing.T, db *gorm.DB, name, query string, routes 
 
 func writeProxyReadEvidence(t testing.TB, name string, data []byte) {
 	t.Helper()
-	dir := os.Getenv("MAGPIE_TEST_PROXY_READ_EVIDENCE_DIR")
+	dir := os.Getenv("MAGLANE_TEST_PROXY_READ_EVIDENCE_DIR")
 	if dir == "" {
 		return
 	}

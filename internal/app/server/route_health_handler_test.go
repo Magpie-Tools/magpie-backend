@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/checkpace"
-	"magpie/internal/platform/pg"
-	"magpie/internal/support"
+	"maglane/internal/checkpace"
+	"maglane/internal/platform/pg"
+	"maglane/internal/support"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"

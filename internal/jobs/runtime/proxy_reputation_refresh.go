@@ -5,8 +5,8 @@ import (
 	"sync"
 	"time"
 
-	"magpie/internal/database"
-	"magpie/internal/support"
+	"maglane/internal/database"
+	"maglane/internal/support"
 
 	"github.com/charmbracelet/log"
 	"github.com/prometheus/client_golang/prometheus"
@@ -14,10 +14,10 @@ import (
 
 var (
 	reputationRefreshBacklog = prometheus.NewGauge(prometheus.GaugeOpts{
-		Name: "magpie_proxy_reputation_refresh_pending", Help: "Persisted routes awaiting reputation refresh across all instances.",
+		Name: "maglane_proxy_reputation_refresh_pending", Help: "Persisted routes awaiting reputation refresh across all instances.",
 	})
 	reputationRefreshOldest = prometheus.NewGauge(prometheus.GaugeOpts{
-		Name: "magpie_proxy_reputation_refresh_oldest_age_seconds", Help: "Age of the oldest persisted reputation refresh request.",
+		Name: "maglane_proxy_reputation_refresh_oldest_age_seconds", Help: "Age of the oldest persisted reputation refresh request.",
 	})
 )
 

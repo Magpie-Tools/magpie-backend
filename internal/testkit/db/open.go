@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/platform/schema"
-	"magpie/internal/security"
+	"maglane/internal/platform/schema"
+	"maglane/internal/security"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/driver/sqlite"
@@ -18,7 +18,7 @@ import (
 )
 
 // EnvPostgresDSN names the DSN that turns integration mode on.
-const EnvPostgresDSN = "MAGPIE_TEST_POSTGRES_DSN"
+const EnvPostgresDSN = "MAGLANE_TEST_POSTGRES_DSN"
 
 const proxyEncryptionKey = "magpie-test-kit-proxy-encryption-key"
 
@@ -79,7 +79,7 @@ func OpenPostgres(t testing.TB) *gorm.DB {
 	t.Helper()
 	dsn := PostgresDSN(t)
 	UseProxyEncryptionKey(t)
-	db := OpenIsolatedSchema(t, dsn, "magpie_test")
+	db := OpenIsolatedSchema(t, dsn, "maglane_test")
 	if err := schema.MigrateModels(db); err != nil {
 		t.Fatalf("testdb: migrate postgres: %v", err)
 	}

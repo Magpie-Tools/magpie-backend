@@ -9,18 +9,18 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
-	dbschema "magpie/internal/platform/schema"
-	"magpie/internal/security"
+	"maglane/internal/domain"
+	dbschema "maglane/internal/platform/schema"
+	"maglane/internal/security"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
 
 func TestEnsureProxyAccessStorageSchemaMigratesLegacyPostgres(t *testing.T) {
-	dsn := strings.TrimSpace(os.Getenv("MAGPIE_TEST_POSTGRES_DSN"))
+	dsn := strings.TrimSpace(os.Getenv("MAGLANE_TEST_POSTGRES_DSN"))
 	if dsn == "" {
-		t.Skip("MAGPIE_TEST_POSTGRES_DSN is not set")
+		t.Skip("MAGLANE_TEST_POSTGRES_DSN is not set")
 	}
 
 	t.Setenv("PROXY_ENCRYPTION_KEY", "proxy-storage-postgres-test-key")
@@ -183,9 +183,9 @@ func TestEnsureProxyAccessStorageSchemaMigratesLegacyPostgres(t *testing.T) {
 }
 
 func TestEnsureProxyAccessStorageSchemaBackfillsCurrentIPAddressRoutes(t *testing.T) {
-	dsn := strings.TrimSpace(os.Getenv("MAGPIE_TEST_POSTGRES_DSN"))
+	dsn := strings.TrimSpace(os.Getenv("MAGLANE_TEST_POSTGRES_DSN"))
 	if dsn == "" {
-		t.Skip("MAGPIE_TEST_POSTGRES_DSN is not set")
+		t.Skip("MAGLANE_TEST_POSTGRES_DSN is not set")
 	}
 
 	// The current IP-only schema does not need the encryption key to gain the

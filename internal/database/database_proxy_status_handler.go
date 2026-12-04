@@ -5,7 +5,7 @@ import (
 	"sort"
 	"time"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"

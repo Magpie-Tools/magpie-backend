@@ -16,7 +16,7 @@ var (
 
 	httpRequestsTotal = prometheus.NewCounterVec(
 		prometheus.CounterOpts{
-			Name: "magpie_http_requests_total",
+			Name: "maglane_http_requests_total",
 			Help: "Total number of HTTP requests handled by the backend.",
 		},
 		[]string{"method", "route", "status"},
@@ -24,7 +24,7 @@ var (
 
 	httpRequestDurationSeconds = prometheus.NewHistogramVec(
 		prometheus.HistogramOpts{
-			Name:    "magpie_http_request_duration_seconds",
+			Name:    "maglane_http_request_duration_seconds",
 			Help:    "HTTP request duration in seconds.",
 			Buckets: prometheus.DefBuckets,
 		},
@@ -33,7 +33,7 @@ var (
 
 	authFailuresTotal = prometheus.NewCounterVec(
 		prometheus.CounterOpts{
-			Name: "magpie_auth_failures_total",
+			Name: "maglane_auth_failures_total",
 			Help: "Total number of authentication failures.",
 		},
 		[]string{"reason"},
@@ -41,7 +41,7 @@ var (
 
 	rateLimitBlocksTotal = prometheus.NewCounterVec(
 		prometheus.CounterOpts{
-			Name: "magpie_rate_limit_blocks_total",
+			Name: "maglane_rate_limit_blocks_total",
 			Help: "Total number of blocked requests due to rate limiting.",
 		},
 		[]string{"scope"},
@@ -49,7 +49,7 @@ var (
 
 	rotatingProxyErrorsTotal = prometheus.NewCounterVec(
 		prometheus.CounterOpts{
-			Name: "magpie_rotating_proxy_errors_total",
+			Name: "maglane_rotating_proxy_errors_total",
 			Help: "Total rotating proxy API errors grouped by category.",
 		},
 		[]string{"category"},

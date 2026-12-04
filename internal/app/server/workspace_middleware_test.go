@@ -7,10 +7,10 @@ import (
 	"strconv"
 	"testing"
 
-	"magpie/internal/auth"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	workspaces "magpie/internal/workspace"
+	"maglane/internal/auth"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	workspaces "maglane/internal/workspace"
 )
 
 func TestResolveRequestWorkspaceAccessUsesDefaultAndExplicitMembership(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"magpie/internal/api/dto"
+	"maglane/internal/api/dto"
 
 	"github.com/charmbracelet/log"
 	"gorm.io/gorm"

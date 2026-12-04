@@ -12,7 +12,7 @@ import (
 	"github.com/graphql-go/graphql/language/source"
 	gqlhandler "github.com/graphql-go/handler"
 
-	"magpie/internal/support"
+	"maglane/internal/support"
 )
 
 const (

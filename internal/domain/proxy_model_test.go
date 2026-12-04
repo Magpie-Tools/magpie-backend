@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"testing"
 
-	"magpie/internal/security"
+	"maglane/internal/security"
 )
 
 func TestProxySetIP(t *testing.T) {

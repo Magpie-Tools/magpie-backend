@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"time"
 
-	"magpie/internal/config"
-	"magpie/internal/database"
+	"maglane/internal/config"
+	"maglane/internal/database"
 )
 
 func getIPGeolocationStatus(w http.ResponseWriter, r *http.Request) {

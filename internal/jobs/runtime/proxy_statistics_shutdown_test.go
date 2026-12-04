@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 
 	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
@@ -58,7 +58,7 @@ func startRecoveryWorker(t *testing.T, ctx context.Context, cancel context.Cance
 func TestStatisticsCancellationDuringAckLeavesReplayableEvents(t *testing.T) {
 	for _, count := range []int{1, 37, statisticsBatchThreshold + 1} {
 		t.Run(fmt.Sprint(count), func(t *testing.T) {
-			if count > statisticsBatchThreshold && (os.Getenv("MAGPIE_TEST_POSTGRES_DSN") == "" || os.Getenv("MAGPIE_TEST_REDIS_URL") == "") {
+			if count > statisticsBatchThreshold && (os.Getenv("MAGLANE_TEST_POSTGRES_DSN") == "" || os.Getenv("MAGLANE_TEST_REDIS_URL") == "") {
 				t.Skip("multi-page recovery requires disposable PostgreSQL and Redis")
 			}
 			db, client, cfg := statisticsRecoveryFixture(t)

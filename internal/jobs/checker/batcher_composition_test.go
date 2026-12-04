@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/checkpace"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
+	"maglane/internal/checkpace"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
 
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -281,9 +281,9 @@ func TestOwnershipVerifierBatchesConcurrentRequests(t *testing.T) {
 // per batch. PostgreSQL only; the SQLite fallback writes row by row.
 func TestFailureTrackerBatchesConcurrentRequests(t *testing.T) {
 	r := startTestRuntime(t)
-	dsn := strings.TrimSpace(os.Getenv("MAGPIE_TEST_POSTGRES_DSN"))
+	dsn := strings.TrimSpace(os.Getenv("MAGLANE_TEST_POSTGRES_DSN"))
 	if dsn == "" {
-		t.Skip("MAGPIE_TEST_POSTGRES_DSN is not set")
+		t.Skip("MAGLANE_TEST_POSTGRES_DSN is not set")
 	}
 	quiet := &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)}
 	admin, err := gorm.Open(postgres.Open(dsn), quiet)

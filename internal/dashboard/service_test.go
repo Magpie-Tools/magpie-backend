@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/api/dto"
+	"maglane/internal/api/dto"
 )
 
 func ptr[T any](value T) *T { return &value }

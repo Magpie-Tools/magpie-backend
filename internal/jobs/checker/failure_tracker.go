@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"magpie/internal/database"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
+	"maglane/internal/database"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
 
 	"github.com/charmbracelet/log"
 	"gorm.io/gorm"

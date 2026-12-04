@@ -3,7 +3,7 @@
 //
 //   - OpenSQLite opens an in-memory SQLite database that belongs to one test.
 //   - OpenPostgres opens an isolated PostgreSQL schema that belongs to one
-//     test. Outside integration mode (MAGPIE_TEST_POSTGRES_DSN unset) it skips
+//     test. Outside integration mode (MAGLANE_TEST_POSTGRES_DSN unset) it skips
 //     the test; inside it, an unreachable server fails the test. A PostgreSQL
 //     test never falls back to SQLite.
 //   - QueryRecorder is a GORM logger that records each statement's SQL, for

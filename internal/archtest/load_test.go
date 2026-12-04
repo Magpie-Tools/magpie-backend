@@ -14,7 +14,7 @@ import (
 	"testing"
 )
 
-const modulePath = "magpie"
+const modulePath = "maglane"
 
 // sourceFile is one parsed Go file.
 type sourceFile struct {

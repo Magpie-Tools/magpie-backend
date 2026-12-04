@@ -6,8 +6,8 @@ import (
 	"path"
 	"strings"
 
-	"magpie/internal/config"
-	"magpie/internal/support"
+	"maglane/internal/config"
+	"maglane/internal/support"
 )
 
 const maxCandidateURLLength = 2048
@@ -52,7 +52,7 @@ func NormalizeCandidateURL(raw string) (string, bool) {
 	return result, true
 }
 
-// FilterCandidateURL normalizes raw and enforces Magpie's public-only literal
+// FilterCandidateURL normalizes raw and enforces Maglane's public-only literal
 // guard, regardless of ALLOW_PRIVATE_NETWORK_EGRESS, and the website blocklist,
 // so untrusted search results never take a slot for an internal or
 // admin-blocked target.

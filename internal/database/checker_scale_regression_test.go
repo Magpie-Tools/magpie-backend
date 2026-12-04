@@ -10,19 +10,19 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"magpie/internal/api/dto"
-	"magpie/internal/checkerconfig"
-	"magpie/internal/config"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/platform/schema"
-	testdb "magpie/internal/testkit/db"
+	"maglane/internal/api/dto"
+	"maglane/internal/checkerconfig"
+	"maglane/internal/config"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/platform/schema"
+	testdb "maglane/internal/testkit/db"
 )
 
 func TestCheckerRefreshScalePostgres(t *testing.T) {
 	db := setupProxyIngestionPostgresTest(t)
 	routes := 20000
-	if value := os.Getenv("MAGPIE_TEST_CHECKER_SCALE_ROUTES"); value != "" {
+	if value := os.Getenv("MAGLANE_TEST_CHECKER_SCALE_ROUTES"); value != "" {
 		n, err := strconv.Atoi(value)
 		if err != nil || n < 2 {
 			t.Fatal("invalid scale size", value)

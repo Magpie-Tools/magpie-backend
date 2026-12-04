@@ -6,7 +6,7 @@ import (
 	"math"
 	"strings"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 var (

@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	"magpie/internal/platform/pg"
-	"magpie/internal/platform/schema"
-	"magpie/internal/support"
+	"maglane/internal/platform/pg"
+	"maglane/internal/platform/schema"
+	"maglane/internal/support"
 )
 
 // MaintainProxyStatisticsPartitions runs for an already partitioned schema,

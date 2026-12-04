@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 
 	"gorm.io/gorm/logger"
 )
@@ -20,7 +20,7 @@ func (counter *failureActionQueryCounter) Trace(context.Context, time.Time, func
 	counter.queries++
 }
 
-// Run with MAGPIE_TEST_POSTGRES_DSN. Each case uses an isolated schema and the
+// Run with MAGLANE_TEST_POSTGRES_DSN. Each case uses an isolated schema and the
 // production read models, source statistics, usage records, and tag cascades.
 func TestFailureActionsPostgresLifecycleAndOperationBudget(t *testing.T) {
 	const routeCount = 10000

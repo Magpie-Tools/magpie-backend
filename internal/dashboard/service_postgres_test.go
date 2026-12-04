@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/checkpace"
-	"magpie/internal/domain"
-	"magpie/internal/platform/schema"
-	"magpie/internal/readmodel"
+	"maglane/internal/checkpace"
+	"maglane/internal/domain"
+	"maglane/internal/platform/schema"
+	"maglane/internal/readmodel"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -645,8 +645,8 @@ func TestRetentionDeletesOnlyIdleRowsPostgres(t *testing.T) {
 // the previous snapshot keeps being served.
 func TestBuildDeadlineCancelsBlockedStatementsPostgres(t *testing.T) {
 	application := fmt.Sprintf("dashboard_deadline_%d", time.Now().UnixNano())
-	if dsn := os.Getenv("MAGPIE_TEST_POSTGRES_DSN"); dsn != "" {
-		t.Setenv("MAGPIE_TEST_POSTGRES_DSN", dsn+" application_name="+application)
+	if dsn := os.Getenv("MAGLANE_TEST_POSTGRES_DSN"); dsn != "" {
+		t.Setenv("MAGLANE_TEST_POSTGRES_DSN", dsn+" application_name="+application)
 	}
 	db, workspaces := snapshotFixture(t)
 	owner := workspaces[0].ID

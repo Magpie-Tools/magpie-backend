@@ -1,7 +1,7 @@
 package domain
 
 import (
-	"magpie/internal/api/dto"
+	"maglane/internal/api/dto"
 	"time"
 )
 

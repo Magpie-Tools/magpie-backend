@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"magpie/internal/api/dto"
+	"maglane/internal/api/dto"
 )
 
 type AlertSendError struct {
@@ -94,7 +94,7 @@ func alertMessageBody(event dto.AlertEvent) string {
 	if event.Metric == "usable_routes" {
 		precision = 0
 	}
-	return fmt.Sprintf("Magpie: %s\nWorkspace: %s\nScope: %s\nMeasurement: %s\nRule: %s\n%s: %.*f%s, %s %.*f%s\nIncident: %d", state, event.WorkspaceName, event.ScopeName, measurement, event.RuleName, metric, precision, event.Value, unit, comparison, precision, event.Threshold, unit, event.IncidentID)
+	return fmt.Sprintf("Maglane: %s\nWorkspace: %s\nScope: %s\nMeasurement: %s\nRule: %s\n%s: %.*f%s, %s %.*f%s\nIncident: %d", state, event.WorkspaceName, event.ScopeName, measurement, event.RuleName, metric, precision, event.Value, unit, comparison, precision, event.Threshold, unit, event.IncidentID)
 }
 
 // Error messages deliberately omit secret webhook URLs and response bodies.
@@ -151,12 +151,16 @@ func SendAlertWebhook(ctx context.Context, client *http.Client, kind, target, si
 		return &AlertSendError{Message: "Invalid webhook URL", Permanent: true}
 	}
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("User-Agent", "Magpie-Alerts/1")
-	request.Header.Set("X-Magpie-Delivery-ID", strconv.FormatUint(deliveryID, 10))
+	request.Header.Set("User-Agent", "Maglane-Alerts/1")
+	deliveryValue := strconv.FormatUint(deliveryID, 10)
+	request.Header.Set("X-Maglane-Delivery-ID", deliveryValue)
+	request.Header.Set("X-Magpie-Delivery-ID", deliveryValue) // Deprecated.
 	if kind == "webhook" && signingSecret != "" {
 		mac := hmac.New(sha256.New, []byte(signingSecret))
 		_, _ = mac.Write(body)
-		request.Header.Set("X-Magpie-Signature", "sha256="+hex.EncodeToString(mac.Sum(nil)))
+		signature := "sha256=" + hex.EncodeToString(mac.Sum(nil))
+		request.Header.Set("X-Maglane-Signature", signature)
+		request.Header.Set("X-Magpie-Signature", signature) // Deprecated.
 	}
 	response, err := client.Do(request)
 	if err != nil {

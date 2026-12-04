@@ -11,11 +11,11 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-	"magpie/internal/api/dto"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/security"
-	"magpie/internal/support"
+	"maglane/internal/api/dto"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/security"
+	"maglane/internal/support"
 )
 
 var ErrAlertValidation = errors.New("invalid alert configuration")

@@ -10,8 +10,8 @@ import (
 )
 
 const (
-	InstanceHeartbeatKeyPrefix = "magpie:instance:"
-	InstanceHeartbeatIndexKey  = "magpie:instances:active"
+	InstanceHeartbeatKeyPrefix = "maglane:instance:"
+	InstanceHeartbeatIndexKey  = "maglane:instances:active"
 	heartbeatScanBatchSize     = 200
 )
 

@@ -13,12 +13,12 @@ import (
 	"strings"
 	"time"
 
-	"magpie/internal/config"
-	"magpie/internal/support"
+	"maglane/internal/config"
+	"maglane/internal/support"
 )
 
 const (
-	searxngUserAgent        = "magpie-searxng/1.0"
+	searxngUserAgent        = "maglane-searxng/1.0"
 	maxSearXNGResponseBytes = 4 << 20 // 4 MiB
 	defaultClientTimeout    = 15 * time.Second
 )

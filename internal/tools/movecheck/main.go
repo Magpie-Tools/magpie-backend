@@ -35,7 +35,7 @@ import (
 	"unicode/utf8"
 )
 
-const modulePath = "magpie"
+const modulePath = "maglane"
 
 type declaration struct {
 	name string // normalized

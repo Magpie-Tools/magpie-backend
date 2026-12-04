@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	"magpie/internal/account"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	workspaces "magpie/internal/workspace"
+	"maglane/internal/account"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	workspaces "maglane/internal/workspace"
 
 	gql "github.com/graphql-go/graphql"
 )

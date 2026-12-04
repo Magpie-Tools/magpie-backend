@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"strings"
 
-	"magpie/internal/auth"
-	"magpie/internal/domain"
-	"magpie/internal/workspace"
+	"maglane/internal/auth"
+	"maglane/internal/domain"
+	"maglane/internal/workspace"
 )
 
 const workspaceHeader = "X-Workspace-ID"

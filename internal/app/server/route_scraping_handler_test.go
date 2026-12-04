@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/auth"
-	"magpie/internal/database"
-	"magpie/internal/domain"
-	"magpie/internal/workspace"
+	"maglane/internal/api/dto"
+	"maglane/internal/auth"
+	"maglane/internal/database"
+	"maglane/internal/domain"
+	"maglane/internal/workspace"
 )
 
 func TestRequeueScrapeSource_ReturnsQueuedSource(t *testing.T) {

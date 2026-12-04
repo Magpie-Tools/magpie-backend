@@ -15,7 +15,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	"magpie/internal/platform/pg"
+	"maglane/internal/platform/pg"
 )
 
 type failureIncrementSQLCapture struct {
@@ -35,9 +35,9 @@ var errRollbackMeasurement = errors.New("rollback measurement")
 // streak saturates. The increment stays one statement, and a failing route
 // below saturation costs the same as before.
 func TestSaturatedFailureStreaksSkipWritesPostgres(t *testing.T) {
-	dsn := strings.TrimSpace(os.Getenv("MAGPIE_TEST_POSTGRES_DSN"))
+	dsn := strings.TrimSpace(os.Getenv("MAGLANE_TEST_POSTGRES_DSN"))
 	if dsn == "" {
-		t.Skip("MAGPIE_TEST_POSTGRES_DSN is not set")
+		t.Skip("MAGLANE_TEST_POSTGRES_DSN is not set")
 	}
 	admin, err := gorm.Open(postgres.Open(dsn), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	if err != nil {

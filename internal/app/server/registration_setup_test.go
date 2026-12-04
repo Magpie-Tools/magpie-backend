@@ -3,7 +3,7 @@ package server
 import (
 	"testing"
 
-	"magpie/internal/config"
+	"maglane/internal/config"
 )
 
 func TestLocalSetupRegistrationDefaultsDoNotEnableProductionBootstrap(t *testing.T) {

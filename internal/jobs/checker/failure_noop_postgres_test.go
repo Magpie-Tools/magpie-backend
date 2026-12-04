@@ -14,7 +14,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
-	"magpie/internal/platform/pg"
+	"maglane/internal/platform/pg"
 )
 
 type failureResetSQLCapture struct {
@@ -30,9 +30,9 @@ func (c *failureResetSQLCapture) Trace(ctx context.Context, begin time.Time, fc 
 }
 
 func TestFailureResetAvoidsZeroWritesAndLocksPostgres(t *testing.T) {
-	dsn := strings.TrimSpace(os.Getenv("MAGPIE_TEST_POSTGRES_DSN"))
+	dsn := strings.TrimSpace(os.Getenv("MAGLANE_TEST_POSTGRES_DSN"))
 	if dsn == "" {
-		t.Skip("MAGPIE_TEST_POSTGRES_DSN is not set")
+		t.Skip("MAGLANE_TEST_POSTGRES_DSN is not set")
 	}
 	admin, err := gorm.Open(postgres.Open(dsn), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	if err != nil {
@@ -151,7 +151,7 @@ OR state<>'active' OR updated_at<>'2000-01-01'::timestamptz`).Scan(&altered).Err
 				t.Fatal(err)
 			}
 			results[phase.name] = append(results[phase.name], plan[0])
-			if directory := os.Getenv("MAGPIE_TEST_WRITE_GUARD_EVIDENCE_DIR"); directory != "" {
+			if directory := os.Getenv("MAGLANE_TEST_WRITE_GUARD_EVIDENCE_DIR"); directory != "" {
 				if err := os.MkdirAll(directory, 0700); err != nil {
 					t.Fatal(err)
 				}

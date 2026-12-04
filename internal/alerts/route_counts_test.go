@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 func TestAlertBatchedWorkspaceCountsPreserveEligibility(t *testing.T) {

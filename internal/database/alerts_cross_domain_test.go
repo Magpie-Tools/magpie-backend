@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/alerts"
-	"magpie/internal/api/dto"
-	"magpie/internal/domain"
-	testdb "magpie/internal/testkit/db"
+	"maglane/internal/alerts"
+	"maglane/internal/api/dto"
+	"maglane/internal/domain"
+	testdb "maglane/internal/testkit/db"
 )
 
 // These tests cross the alerts and core boundary (orphan cleanup and rotator

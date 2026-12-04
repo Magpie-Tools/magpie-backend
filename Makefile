@@ -12,7 +12,7 @@ vet:
 	go vet ./...
 
 build:
-	go build -o /dev/null ./cmd/magpie
+	go build -o /dev/null ./cmd/maglane
 
 check: test test-race vet build
 

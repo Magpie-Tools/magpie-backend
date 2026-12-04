@@ -1,7 +1,7 @@
 package dto
 
 import (
-	"magpie/internal/ipgeolocation"
+	"maglane/internal/ipgeolocation"
 	"time"
 )
 

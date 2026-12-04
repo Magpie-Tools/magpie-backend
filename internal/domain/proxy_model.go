@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"magpie/internal/security"
+	"maglane/internal/security"
 
 	"golang.org/x/net/idna"
 	"gorm.io/gorm"

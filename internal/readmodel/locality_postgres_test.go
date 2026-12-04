@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 // A bounded statement should share physical metadata across owners, while the

@@ -1,11 +1,11 @@
 package bootstrap
 
 import (
-	"magpie/internal/config"
-	"magpie/internal/domain"
-	"magpie/internal/jobs/checker/judges"
-	"magpie/internal/judgestore"
-	"magpie/internal/support"
+	"maglane/internal/config"
+	"maglane/internal/domain"
+	"maglane/internal/jobs/checker/judges"
+	"maglane/internal/judgestore"
+	"maglane/internal/support"
 	"sync"
 
 	"github.com/charmbracelet/log"

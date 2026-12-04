@@ -11,10 +11,10 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/auth"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	workspaces "magpie/internal/workspace"
+	"maglane/internal/auth"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	workspaces "maglane/internal/workspace"
 )
 
 func TestNotificationReadAPIIsolationPersistenceAndAccess(t *testing.T) {

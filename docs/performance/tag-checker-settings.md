@@ -41,8 +41,8 @@ checker loop and queue payload/requeue behavior are unchanged.
 Reproduce with an isolated PostgreSQL database:
 
 ```sh
-MAGPIE_TEST_POSTGRES_DSN='host=127.0.0.1 port=55437 user=checker_test password=checker_test dbname=checker_test sslmode=disable' \
-MAGPIE_TEST_BULK_DELETE_ROUTES=70000 \
+MAGLANE_TEST_POSTGRES_DSN='host=127.0.0.1 port=55437 user=checker_test password=checker_test dbname=checker_test sslmode=disable' \
+MAGLANE_TEST_BULK_DELETE_ROUTES=70000 \
   go test ./internal/database -run '^TestBulkProxyDeletion' -count=1 -v -timeout=10m
 ```
 
@@ -146,22 +146,22 @@ generation, so it leaves dashboard snapshots valid.
 Reproduce the regression cases and the larger source workload with:
 
 ```sh
-MAGPIE_TEST_POSTGRES_DSN='host=127.0.0.1 port=55437 user=checker_test password=checker_test dbname=checker_test sslmode=disable' \
+MAGLANE_TEST_POSTGRES_DSN='host=127.0.0.1 port=55437 user=checker_test password=checker_test dbname=checker_test sslmode=disable' \
   go test ./internal/database -run 'TestCheckerTagProjectionWrites|TestCheckerMissed|TestSmallSource' -count=1 -v
 
-MAGPIE_TEST_POSTGRES_DSN='host=127.0.0.1 port=55437 user=checker_test password=checker_test dbname=checker_test sslmode=disable' \
+MAGLANE_TEST_POSTGRES_DSN='host=127.0.0.1 port=55437 user=checker_test password=checker_test dbname=checker_test sslmode=disable' \
   go test ./internal/dashboard -run 'TestBuildDuringGenerationChange|TestGenerationChangeHidesHealth' -count=1 -v
 
-MAGPIE_TEST_POSTGRES_DSN='host=127.0.0.1 port=55437 user=checker_test password=checker_test dbname=checker_test sslmode=disable' \
-MAGPIE_TEST_CHECKER_SOURCE_ROUTES=1000000 \
+MAGLANE_TEST_POSTGRES_DSN='host=127.0.0.1 port=55437 user=checker_test password=checker_test dbname=checker_test sslmode=disable' \
+MAGLANE_TEST_CHECKER_SOURCE_ROUTES=1000000 \
   go test ./internal/database -run '^TestSmallSourceHealthAggregatesCandidatesPostgres$' -count=1 -v
 
-MAGPIE_TEST_POSTGRES_DSN='host=127.0.0.1 port=55437 user=checker_test password=checker_test dbname=checker_test sslmode=disable' \
-MAGPIE_TEST_CHECKER_SCALE_ROUTES=1000000 \
+MAGLANE_TEST_POSTGRES_DSN='host=127.0.0.1 port=55437 user=checker_test password=checker_test dbname=checker_test sslmode=disable' \
+MAGLANE_TEST_CHECKER_SCALE_ROUTES=1000000 \
   go test ./internal/database -run '^TestCheckerRefreshScalePostgres$' -count=1 -v -timeout=20m
 
-MAGPIE_TEST_POSTGRES_DSN='host=127.0.0.1 port=55437 user=checker_test password=checker_test dbname=checker_test sslmode=disable' \
-MAGPIE_TEST_CHECKER_SCALE_ROUTES=1000000 \
+MAGLANE_TEST_POSTGRES_DSN='host=127.0.0.1 port=55437 user=checker_test password=checker_test dbname=checker_test sslmode=disable' \
+MAGLANE_TEST_CHECKER_SCALE_ROUTES=1000000 \
   go test ./internal/dashboard -run '^TestRecentChecksEvidenceLookupsAreBoundedPostgres$' -count=1 -v -timeout=20m
 ```
 
@@ -269,10 +269,10 @@ cost of independent health evidence.
 
 ## Reproduce
 
-From `magpie-backend`, use an isolated PostgreSQL test database:
+From `maglane-backend`, use an isolated PostgreSQL test database:
 
 ```sh
-MAGPIE_TEST_POSTGRES_DSN='host=127.0.0.1 port=55437 user=checker_test password=checker_test dbname=checker_test sslmode=disable' \
+MAGLANE_TEST_POSTGRES_DSN='host=127.0.0.1 port=55437 user=checker_test password=checker_test dbname=checker_test sslmode=disable' \
   go test ./internal/database -run '^TestCheckerEvidencePersistenceOperationBudgetPostgres$' -count=1 -v
 
 go test ./internal/checkerconfig -run '^$' -bench '^Benchmark' -benchmem -benchtime=1s -count=3

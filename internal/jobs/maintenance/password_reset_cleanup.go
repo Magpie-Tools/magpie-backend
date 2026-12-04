@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	"magpie/internal/account"
-	"magpie/internal/support"
+	"maglane/internal/account"
+	"maglane/internal/support"
 
 	"github.com/charmbracelet/log"
 )
@@ -15,7 +15,7 @@ const (
 	envPasswordResetCleanupInterval        = "PASSWORD_RESET_CLEANUP_INTERVAL"
 	envPasswordResetCleanupIntervalMinutes = "PASSWORD_RESET_CLEANUP_INTERVAL_MINUTES"
 	defaultPasswordResetCleanupMinutes     = 60
-	passwordResetCleanupLockKey            = "magpie:leader:password_reset_cleanup"
+	passwordResetCleanupLockKey            = "maglane:leader:password_reset_cleanup"
 )
 
 func StartPasswordResetCleanupRoutine(ctx context.Context) {

@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"time"
 
-	"magpie/internal/alerts"
-	"magpie/internal/config"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
+	"maglane/internal/alerts"
+	"maglane/internal/config"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
 
 	"gorm.io/gorm"
 )

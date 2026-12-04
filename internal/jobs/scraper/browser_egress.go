@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"magpie/internal/config"
-	"magpie/internal/support"
+	"maglane/internal/config"
+	"maglane/internal/support"
 )
 
 // Each browser context has its own proxy. Chromium never resolves an upstream

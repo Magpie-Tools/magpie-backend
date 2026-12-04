@@ -1,6 +1,6 @@
-# Magpie resource model
+# Maglane resource model
 
-Magpie imports, checks, and organizes proxy routes for workspaces. User accounts gain access to workspace resources through memberships.
+Maglane imports, checks, and organizes proxy routes for workspaces. User accounts gain access to workspace resources through memberships.
 
 ## Language
 
@@ -9,7 +9,7 @@ A person's login identity and personal credentials. A user account does not own 
 _Avoid_: Workspace account, customer account
 
 **Workspace**:
-Magpie's resource, collaboration, quota, and subscription boundary. A workspace may have one member or many without changing its ownership model.
+Maglane's resource, collaboration, quota, and subscription boundary. A workspace may have one member or many without changing its ownership model.
 _Avoid_: Account, organization, team
 
 **Workspace membership**:
@@ -29,7 +29,7 @@ A workspace's plan and billing lifecycle. Member subscriptions and pooled member
 _Avoid_: User subscription, donated plan
 
 **Check allowance**:
-A workspace's monthly number of checks. One check is one outbound request to a judge for that workspace; each retry is another check. The checker charges each request just before sending it, independently of proxy history, and stops sending a workspace's requests once its allowance is used up. Usage counts in the month the request was made. Magpie spreads the remaining allowance evenly over the rest of the month, which sets the workspace's check cadence. An administrator may make it unlimited. An unlimited workspace must choose a fixed interval, and runs hourly until it does.
+A workspace's monthly number of checks. One check is one outbound request to a judge for that workspace; each retry is another check. The checker charges each request just before sending it, independently of proxy history, and stops sending a workspace's requests once its allowance is used up. Usage counts in the month the request was made. Maglane spreads the remaining allowance evenly over the rest of the month, which sets the workspace's check cadence. An administrator may make it unlimited. An unlimited workspace must choose a fixed interval, and runs hourly until it does.
 _Avoid_: Check interval setting, checker timer
 
 **Scrape allowance**:
@@ -133,7 +133,7 @@ The relative precedence of tag checker rules that match the same managed proxy. 
 _Avoid_: Tag creation order, tag name order
 
 **Scrape source**:
-A webpage URL from which Magpie extracts proxy routes.
+A webpage URL from which Maglane extracts proxy routes.
 _Avoid_: Proxy provider, source website
 
 **Source subscription**:

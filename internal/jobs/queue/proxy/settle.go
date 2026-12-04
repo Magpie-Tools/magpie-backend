@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 
 	"github.com/redis/go-redis/v9"
 )

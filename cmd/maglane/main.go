@@ -1,7 +1,7 @@
 package main
 
 import (
-	"magpie/internal/app"
+	"maglane/internal/app"
 
 	"github.com/charmbracelet/log"
 )

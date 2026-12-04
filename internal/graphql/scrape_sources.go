@@ -1,7 +1,7 @@
 package graphql
 
 import (
-	"magpie/internal/scrapestore"
+	"maglane/internal/scrapestore"
 
 	gql "github.com/graphql-go/graphql"
 )

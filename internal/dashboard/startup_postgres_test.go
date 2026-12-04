@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
-	"magpie/internal/evidence"
+	"maglane/internal/domain"
+	"maglane/internal/evidence"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -130,7 +130,7 @@ SELECT w.id,w.checker_http_key,n,1,n,'2026-10-22 12:00:00+00',true,100,1,1 FROM 
 			t.Fatal("dashboard ownership must be materialized once", name, ownershipScans)
 		}
 	}
-	if out := os.Getenv("MAGPIE_TEST_DASHBOARD_STARTUP_EVIDENCE_DIR"); out != "" {
+	if out := os.Getenv("MAGLANE_TEST_DASHBOARD_STARTUP_EVIDENCE_DIR"); out != "" {
 		if err := os.MkdirAll(out, 0o755); err != nil {
 			t.Fatal(err)
 		}

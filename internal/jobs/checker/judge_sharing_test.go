@@ -3,8 +3,8 @@ package checker
 import (
 	"testing"
 
-	"magpie/internal/checkerconfig"
-	"magpie/internal/domain"
+	"maglane/internal/checkerconfig"
+	"maglane/internal/domain"
 )
 
 // Owners with the same judge set must pick the same judge each cycle so their

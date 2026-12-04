@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"magpie/internal/checkerconfig"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/readmodel"
+	"maglane/internal/checkerconfig"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/readmodel"
 
 	"github.com/charmbracelet/log"
 	"gorm.io/gorm"

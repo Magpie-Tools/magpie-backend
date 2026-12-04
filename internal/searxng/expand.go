@@ -17,8 +17,8 @@ import (
 	"sync"
 	"time"
 
-	"magpie/internal/config"
-	"magpie/internal/support"
+	"maglane/internal/config"
+	"maglane/internal/support"
 )
 
 const (

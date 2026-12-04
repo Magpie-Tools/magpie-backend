@@ -1,7 +1,7 @@
 package server
 
 import (
-	"magpie/internal/config"
+	"maglane/internal/config"
 	"net/http"
 )
 

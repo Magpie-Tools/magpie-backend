@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"magpie/internal/security"
+	"maglane/internal/security"
 
 	"gorm.io/gorm"
 )
@@ -86,7 +86,7 @@ func (ManagedProxy) TableName() string {
 }
 
 // UserProxy is kept as a source-compatible type name for integrations that
-// compile against Magpie's Go packages.
+// compile against Maglane's Go packages.
 //
 // Deprecated: Use ManagedProxy.
 type UserProxy = ManagedProxy

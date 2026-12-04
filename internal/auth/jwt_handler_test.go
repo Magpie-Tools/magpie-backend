@@ -6,12 +6,12 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/config"
+	"maglane/internal/config"
 
 	"github.com/alicebob/miniredis/v2"
 	"github.com/golang-jwt/jwt/v5"
 
-	"magpie/internal/support"
+	"maglane/internal/support"
 )
 
 const envStrictSecretValidation = "STRICT_SECRET_VALIDATION"

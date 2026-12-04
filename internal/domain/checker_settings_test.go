@@ -2,7 +2,7 @@ package domain
 
 import (
 	"encoding/json"
-	"magpie/internal/api/dto"
+	"maglane/internal/api/dto"
 	"reflect"
 	"testing"
 )

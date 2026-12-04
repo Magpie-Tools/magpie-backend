@@ -60,7 +60,7 @@ reached the deadline on both revisions.
 Reproduce with a disposable PostgreSQL:
 
 ```sh
-MAGPIE_TEST_POSTGRES_DSN='host=127.0.0.1 port=55432 user=magpie_ci password=magpie_ci dbname=magpie_ci sslmode=disable' \
-MAGPIE_TEST_STATISTICS_LOCK_ROUTES=1000000 \
+MAGLANE_TEST_POSTGRES_DSN='host=127.0.0.1 port=55432 user=maglane_ci password=maglane_ci dbname=maglane_ci sslmode=disable' \
+MAGLANE_TEST_STATISTICS_LOCK_ROUTES=1000000 \
   go test ./internal/database -run '^TestStatisticsTransactionCostPopulatedPostgres$' -count=1 -v -timeout=60m
 ```

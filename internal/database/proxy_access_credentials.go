@@ -3,7 +3,7 @@ package database
 import (
 	"fmt"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 
 	"gorm.io/gorm"
 )

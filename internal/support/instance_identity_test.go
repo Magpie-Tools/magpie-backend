@@ -1,7 +1,7 @@
 package support
 
 import (
-	"magpie/internal/instanceid"
+	"maglane/internal/instanceid"
 	"regexp"
 	"sync"
 	"testing"
@@ -21,7 +21,7 @@ func TestGetInstanceID_UsesConfiguredValue(t *testing.T) {
 	resetInstanceIdentityCacheForTests()
 	t.Cleanup(resetInstanceIdentityCacheForTests)
 
-	t.Setenv("MAGPIE_INSTANCE_ID_FILE", t.TempDir()+"/instance_id")
+	t.Setenv("MAGLANE_INSTANCE_ID_FILE", t.TempDir()+"/instance_id")
 	t.Setenv(envInstanceID, "  replica-a  ")
 	got := GetInstanceID()
 	if got != "replica-a" {
@@ -36,7 +36,7 @@ func TestGetInstanceID_GeneratesUUIDWhenNotConfigured(t *testing.T) {
 	resetInstanceIdentityCacheForTests()
 	t.Cleanup(resetInstanceIdentityCacheForTests)
 
-	t.Setenv("MAGPIE_INSTANCE_ID_FILE", t.TempDir()+"/instance_id")
+	t.Setenv("MAGLANE_INSTANCE_ID_FILE", t.TempDir()+"/instance_id")
 	t.Setenv(envInstanceID, "")
 	got := GetInstanceID()
 	if !uuidV4Pattern.MatchString(got) {
@@ -54,7 +54,7 @@ func TestGetInstanceID_RetainsGeneratedIDAfterCacheReset(t *testing.T) {
 	resetInstanceIdentityCacheForTests()
 	t.Cleanup(resetInstanceIdentityCacheForTests)
 
-	t.Setenv("MAGPIE_INSTANCE_ID_FILE", t.TempDir()+"/instance_id")
+	t.Setenv("MAGLANE_INSTANCE_ID_FILE", t.TempDir()+"/instance_id")
 	t.Setenv(envInstanceID, "")
 	first := GetInstanceID()
 	resetInstanceIdentityCacheForTests()

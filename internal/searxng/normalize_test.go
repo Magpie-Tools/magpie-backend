@@ -3,7 +3,7 @@ package searxng
 import (
 	"testing"
 
-	"magpie/internal/config"
+	"maglane/internal/config"
 )
 
 func TestNormalizeCandidateURL(t *testing.T) {

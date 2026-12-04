@@ -8,14 +8,14 @@ import (
 	"sync"
 	"time"
 
-	"magpie/internal/support"
+	"maglane/internal/support"
 
 	"github.com/redis/go-redis/v9"
 )
 
 const (
-	authRevokedTokenPrefix      = "magpie:auth:revoked:jti:"
-	authUserRevokedBeforePrefix = "magpie:auth:revoked_before:user:"
+	authRevokedTokenPrefix      = "maglane:auth:revoked:jti:"
+	authUserRevokedBeforePrefix = "maglane:auth:revoked_before:user:"
 	authRedisOperationTimeout   = 2 * time.Second
 	authUserRevokeTTL           = maxJWTTTL + 24*time.Hour
 	authRedisFailureBackoff     = 5 * time.Second

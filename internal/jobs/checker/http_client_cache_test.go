@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 func TestCheckerHTTPClientCacheEntriesForThreads(t *testing.T) {

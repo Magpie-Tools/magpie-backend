@@ -33,7 +33,7 @@ func TestRedisSentinelFailover_RecoversWritesAfterPrimaryDown(t *testing.T) {
 		t.Fatal("runtime.Caller failed")
 	}
 	composeFile := filepath.Join(filepath.Dir(currentFile), "testdata", "redis-sentinel-compose.yml")
-	project := fmt.Sprintf("magpie-redis-ha-it-%d", time.Now().UnixNano())
+	project := fmt.Sprintf("maglane-redis-ha-it-%d", time.Now().UnixNano())
 
 	runCompose(t, composeFile, project, "up", "-d")
 	t.Cleanup(func() {

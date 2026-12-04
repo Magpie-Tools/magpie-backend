@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
-	"magpie/internal/evidence"
+	"maglane/internal/domain"
+	"maglane/internal/evidence"
 
 	"gorm.io/gorm"
 )
@@ -145,7 +145,7 @@ func TestRotatorEvidencePreservesWorkspaceEligibility(t *testing.T) {
 func TestRotatorEvidenceScopesSharedInventoryPostgres(t *testing.T) {
 	db := setupProxyIngestionPostgresTest(t)
 	routes := 10000
-	if value := os.Getenv("MAGPIE_TEST_ROTATOR_ROUTES"); value != "" {
+	if value := os.Getenv("MAGLANE_TEST_ROTATOR_ROUTES"); value != "" {
 		n, err := strconv.Atoi(value)
 		if err != nil || n < 1024 {
 			t.Fatal("invalid rotator route count", value)
@@ -210,7 +210,7 @@ CROSS JOIN LATERAL (VALUES (w.checker_http_key,TRUE),('obsolete',FALSE)) k(key,c
 	if strings.Contains(query, "username") || strings.Contains(query, "password") {
 		t.Fatal("count query loads credentials")
 	}
-	if os.Getenv("MAGPIE_TEST_ROTATOR_BASELINE") == "1" {
+	if os.Getenv("MAGLANE_TEST_ROTATOR_BASELINE") == "1" {
 		baseline := fmt.Sprintf(`SELECT COUNT(DISTINCT proxies.id) FROM proxies
 JOIN user_proxies up ON up.proxy_id=proxies.id AND up.workspace_id=%d AND up.state='active'
 JOIN (%s) pls ON pls.proxy_id=proxies.id AND pls.checking_workspace_id=up.workspace_id
@@ -289,7 +289,7 @@ AND pls.protocol_id=1 AND pls.alive=TRUE AND (pls.transport_protocol='tcp' OR pl
 
 func writeRotatorEvidence(t *testing.T, name string, data []byte) {
 	t.Helper()
-	directory := os.Getenv("MAGPIE_TEST_ROTATOR_EVIDENCE_DIR")
+	directory := os.Getenv("MAGLANE_TEST_ROTATOR_EVIDENCE_DIR")
 	if directory == "" {
 		return
 	}

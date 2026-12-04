@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 func TestCreateTransportUsesBracketedIPv6ProxyAddress(t *testing.T) {

@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"magpie/internal/config"
-	"magpie/internal/domain"
-	"magpie/internal/support"
+	"maglane/internal/config"
+	"maglane/internal/domain"
+	"maglane/internal/support"
 )
 
 const (

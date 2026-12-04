@@ -29,7 +29,7 @@ func TestValidateSMTPTransportSecurity_AcceptsModernTLS(t *testing.T) {
 }
 
 func TestBuildEmailMessage_UsesPlainTextForPlainBody(t *testing.T) {
-	cfg := EmailConfig{FromAddress: "sender@example.com", FromName: "Magpie"}
+	cfg := EmailConfig{FromAddress: "sender@example.com", FromName: "Maglane"}
 	message := string(buildEmailMessage(cfg, "user@example.com", "Hello", "Plain body", time.Unix(1, 0).UTC()))
 
 	if !strings.Contains(message, "Content-Type: text/plain; charset=UTF-8") {
@@ -41,7 +41,7 @@ func TestBuildEmailMessage_UsesPlainTextForPlainBody(t *testing.T) {
 }
 
 func TestBuildEmailMessage_UsesMultipartAlternativeForHTMLBody(t *testing.T) {
-	cfg := EmailConfig{FromAddress: "sender@example.com", FromName: "Magpie"}
+	cfg := EmailConfig{FromAddress: "sender@example.com", FromName: "Maglane"}
 	htmlBody := `<!doctype html><html><body><h1>Reset password</h1><p><a href="https://app.example/reset-password?token=abc">Reset password</a></p></body></html>`
 	message := string(buildEmailMessage(cfg, "user@example.com", "Reset", htmlBody, time.Unix(1, 0).UTC()))
 

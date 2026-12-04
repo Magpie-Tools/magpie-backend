@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
-	"magpie/internal/security"
+	"maglane/internal/domain"
+	"maglane/internal/security"
 
 	"github.com/redis/go-redis/v9"
 )
@@ -22,9 +22,9 @@ var benchmarkDecodedProxy domain.Proxy
 // alias adds a ninth owner, so atomic migration must encode the merged payload.
 // Requires an empty disposable Redis database like the normal cycle benchmark.
 func BenchmarkProxyQueueLegacyRekey(b *testing.B) {
-	redisURL := os.Getenv("MAGPIE_BENCH_REDIS_URL")
+	redisURL := os.Getenv("MAGLANE_BENCH_REDIS_URL")
 	if redisURL == "" {
-		b.Skip("MAGPIE_BENCH_REDIS_URL is not set")
+		b.Skip("MAGLANE_BENCH_REDIS_URL is not set")
 	}
 	b.Setenv(envEncryptQueueCredentials, "false")
 	b.Setenv("PROXY_ENCRYPTION_KEY", strings.Repeat("11", 32))
@@ -118,9 +118,9 @@ func BenchmarkProxyQueueLegacyRekey(b *testing.B) {
 // BenchmarkProxyLeaseRenewal measures the additional command required only
 // when a route is still running within two minutes of its lease expiry.
 func BenchmarkProxyLeaseRenewal(b *testing.B) {
-	redisURL := os.Getenv("MAGPIE_BENCH_REDIS_URL")
+	redisURL := os.Getenv("MAGLANE_BENCH_REDIS_URL")
 	if redisURL == "" {
-		b.Skip("MAGPIE_BENCH_REDIS_URL is not set")
+		b.Skip("MAGLANE_BENCH_REDIS_URL is not set")
 	}
 	options, err := redis.ParseURL(redisURL)
 	if err != nil {
@@ -129,7 +129,7 @@ func BenchmarkProxyLeaseRenewal(b *testing.B) {
 	client := redis.NewClient(options)
 	b.Cleanup(func() { _ = client.Close() })
 	ctx := context.Background()
-	const key = "magpie-benchmark-lease-renewal"
+	const key = "maglane-benchmark-lease-renewal"
 	if exists, err := client.Exists(ctx, key).Result(); err != nil || exists != 0 {
 		b.Fatalf("benchmark key already exists: %d %v", exists, err)
 	}
@@ -205,9 +205,9 @@ func BenchmarkProxyQueueCycleConcurrent(b *testing.B) {
 }
 
 func benchmarkProxyQueueCycle(b *testing.B, concurrent bool) {
-	redisURL := os.Getenv("MAGPIE_BENCH_REDIS_URL")
+	redisURL := os.Getenv("MAGLANE_BENCH_REDIS_URL")
 	if redisURL == "" {
-		b.Skip("MAGPIE_BENCH_REDIS_URL is not set")
+		b.Skip("MAGLANE_BENCH_REDIS_URL is not set")
 	}
 	b.Setenv(envEncryptQueueCredentials, "false")
 	b.Setenv("PROXY_ENCRYPTION_KEY", "")

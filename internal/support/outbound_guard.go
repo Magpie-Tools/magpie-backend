@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"magpie/internal/config"
+	"maglane/internal/config"
 )
 
 const (

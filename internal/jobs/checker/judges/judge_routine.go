@@ -2,7 +2,7 @@ package judges
 
 import (
 	"context"
-	"magpie/internal/config"
+	"maglane/internal/config"
 	"time"
 )
 

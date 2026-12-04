@@ -8,7 +8,7 @@ import (
 
 	"github.com/alicebob/miniredis/v2"
 	"github.com/redis/go-redis/v9"
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 func TestCheckerSynchronizationCanAttachAfterDegradedStartup(t *testing.T) {

@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
-	proxyqueue "magpie/internal/jobs/queue/proxy"
+	"maglane/internal/domain"
+	proxyqueue "maglane/internal/jobs/queue/proxy"
 
 	"github.com/alicebob/miniredis/v2"
 	"github.com/redis/go-redis/v9"

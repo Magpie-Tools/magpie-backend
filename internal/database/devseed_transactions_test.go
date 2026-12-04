@@ -3,8 +3,8 @@ package database
 import (
 	"testing"
 
-	"magpie/internal/domain"
-	"magpie/internal/readmodel"
+	"maglane/internal/domain"
+	"maglane/internal/readmodel"
 
 	"gorm.io/gorm"
 )

@@ -14,10 +14,10 @@ import (
 	"github.com/alicebob/miniredis/v2"
 	"github.com/redis/go-redis/v9"
 
-	"magpie/internal/checkpace"
-	"magpie/internal/domain"
-	proxyqueue "magpie/internal/jobs/queue/proxy"
-	sitequeue "magpie/internal/jobs/queue/sites"
+	"maglane/internal/checkpace"
+	"maglane/internal/domain"
+	proxyqueue "maglane/internal/jobs/queue/proxy"
+	sitequeue "maglane/internal/jobs/queue/sites"
 )
 
 // The process has one Pacer, constructed here. Both installed queues schedule

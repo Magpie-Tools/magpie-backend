@@ -1,6 +1,6 @@
-# magpie-backend agent instructions
+# maglane-backend agent instructions
 
-The Magpie workspace keeps its binding rules in the workspace-level `AGENTS.md`,
+The Maglane workspace keeps its binding rules in the workspace-level `AGENTS.md`,
 one directory above this repository. Its **Proxy checker hot path** section
 applies to every change here and is not repeated in this file. Read it before
 touching `internal/jobs/checker`, `internal/jobs/queue/proxy`,
@@ -89,7 +89,7 @@ Run from the repository root before every merge:
 go test ./... -count=1
 go test -race ./... -count=1
 go vet ./...
-go build -o /dev/null ./cmd/magpie
+go build -o /dev/null ./cmd/maglane
 make test-integration
 ```
 

@@ -18,15 +18,15 @@ import (
 
 	"github.com/charmbracelet/log"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/database"
-	"magpie/internal/domain"
-	jobruntime "magpie/internal/jobs/runtime"
-	"magpie/internal/support"
+	"maglane/internal/api/dto"
+	"maglane/internal/database"
+	"maglane/internal/domain"
+	jobruntime "maglane/internal/jobs/runtime"
+	"maglane/internal/support"
 )
 
 const (
-	connectEstablishedResponse          = "HTTP/1.1 200 Connection Established\r\nProxy-Agent: Magpie Rotator\r\n\r\n"
+	connectEstablishedResponse          = "HTTP/1.1 200 Connection Established\r\nProxy-Agent: Maglane Rotator\r\n\r\n"
 	envRotatingProxyMaxRequestBodyBytes = "ROTATING_PROXY_MAX_REQUEST_BODY_BYTES"
 	envRotatingProxyHandshakeTimeoutMS  = "ROTATING_PROXY_HANDSHAKE_TIMEOUT_MS"
 	envRotatingProxyUpstreamTimeoutMS   = "ROTATING_PROXY_UPSTREAM_TIMEOUT_MS"
@@ -337,7 +337,7 @@ func (h *proxyHandler) authenticateClient(w http.ResponseWriter, r *http.Request
 }
 
 func writeProxyAuthRequired(w http.ResponseWriter) {
-	w.Header().Set("Proxy-Authenticate", `Basic realm="Magpie Rotator"`)
+	w.Header().Set("Proxy-Authenticate", `Basic realm="Maglane Rotator"`)
 	w.WriteHeader(http.StatusProxyAuthRequired)
 	_, _ = w.Write([]byte("Proxy authentication required"))
 }

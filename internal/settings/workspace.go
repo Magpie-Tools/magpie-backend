@@ -7,13 +7,13 @@ import (
 
 	"github.com/charmbracelet/log"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/checkerconfig"
-	"magpie/internal/config"
-	"magpie/internal/database"
-	"magpie/internal/domain"
-	"magpie/internal/jobs/checker/judges"
-	"magpie/internal/judgestore"
+	"maglane/internal/api/dto"
+	"maglane/internal/checkerconfig"
+	"maglane/internal/config"
+	"maglane/internal/database"
+	"maglane/internal/domain"
+	"maglane/internal/jobs/checker/judges"
+	"maglane/internal/judgestore"
 )
 
 type BlockedJudgesError struct {

@@ -3,7 +3,7 @@ package server
 import (
 	"net/http"
 
-	"magpie/internal/support"
+	"maglane/internal/support"
 )
 
 const (

@@ -12,32 +12,32 @@ import (
 	"github.com/charmbracelet/log"
 	"github.com/redis/go-redis/v9"
 
-	"magpie/internal/alerts"
-	"magpie/internal/blacklist"
-	"magpie/internal/checkerconfig"
-	"magpie/internal/checkpace"
-	"magpie/internal/config"
-	"magpie/internal/dashboard"
-	"magpie/internal/database"
-	"magpie/internal/domain"
-	"magpie/internal/geolite"
-	"magpie/internal/jobs/checker"
-	"magpie/internal/jobs/checker/judges"
-	"magpie/internal/jobs/maintenance"
-	proxyqueue "magpie/internal/jobs/queue/proxy"
-	sitequeue "magpie/internal/jobs/queue/sites"
-	jobruntime "magpie/internal/jobs/runtime"
-	"magpie/internal/jobs/scraper"
-	"magpie/internal/mail"
-	"magpie/internal/readmodel"
-	"magpie/internal/rotatingproxy"
-	"magpie/internal/scrapestore"
-	"magpie/internal/searxng"
-	"magpie/internal/support"
+	"maglane/internal/alerts"
+	"maglane/internal/blacklist"
+	"maglane/internal/checkerconfig"
+	"maglane/internal/checkpace"
+	"maglane/internal/config"
+	"maglane/internal/dashboard"
+	"maglane/internal/database"
+	"maglane/internal/domain"
+	"maglane/internal/geolite"
+	"maglane/internal/jobs/checker"
+	"maglane/internal/jobs/checker/judges"
+	"maglane/internal/jobs/maintenance"
+	proxyqueue "maglane/internal/jobs/queue/proxy"
+	sitequeue "maglane/internal/jobs/queue/sites"
+	jobruntime "maglane/internal/jobs/runtime"
+	"maglane/internal/jobs/scraper"
+	"maglane/internal/mail"
+	"maglane/internal/readmodel"
+	"maglane/internal/rotatingproxy"
+	"maglane/internal/scrapestore"
+	"maglane/internal/searxng"
+	"maglane/internal/support"
 )
 
 const startupProxyBatchSize = 2000
-const startupQueueBootstrapLockKey = "magpie:leader:startup_queue_bootstrap"
+const startupQueueBootstrapLockKey = "maglane:leader:startup_queue_bootstrap"
 const envStartupQueueBootstrapAsync = "STARTUP_QUEUE_BOOTSTRAP_ASYNC"
 const startupQueueBootstrapRetryDelay = 10 * time.Second
 
@@ -504,7 +504,7 @@ func queueStartupScrapeSites(ctx context.Context) error {
 	return nil
 }
 
-const runtimeQueueBootstrapMarker = "magpie:runtime:queues_bootstrapped"
+const runtimeQueueBootstrapMarker = "maglane:runtime:queues_bootstrapped"
 
 func recoverRedisSynchronization(ctx context.Context) {
 	for ctx.Err() == nil {

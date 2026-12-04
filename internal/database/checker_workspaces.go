@@ -1,8 +1,8 @@
 package database
 
 import (
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
 )
 
 func GetWorkspacesByIDsForChecker(ids []uint) (map[uint]domain.Workspace, error) {

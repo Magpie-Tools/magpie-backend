@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/config"
-	"magpie/internal/domain"
+	"maglane/internal/config"
+	"maglane/internal/domain"
 )
 
 func TestNormalizeWorkspaceIDs(t *testing.T) {

@@ -9,11 +9,11 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"magpie/internal/api/dto"
-	"magpie/internal/domain"
-	"magpie/internal/evidence"
-	"magpie/internal/platform/pg"
-	testdb "magpie/internal/testkit/db"
+	"maglane/internal/api/dto"
+	"maglane/internal/domain"
+	"maglane/internal/evidence"
+	"maglane/internal/platform/pg"
+	testdb "maglane/internal/testkit/db"
 )
 
 func TestWorkspaceCheckUsageInventoryScalePostgres(t *testing.T) {
