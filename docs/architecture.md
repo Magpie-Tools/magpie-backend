@@ -33,8 +33,9 @@ with existing deployments. Their ownership and policy IDs identify workspaces.
 5. Follow `work`, `buildRequestAssignments`, `processJudgeAssignments` and
    `CheckProxyWithRetries` in the
    [checker worker](../internal/jobs/checker/thread_handler.go). Then read the
-   [ownership verifier](../internal/jobs/checker/ownership_verifier.go) and
-   [failure tracker](../internal/jobs/checker/failure_tracker.go).
+   [ownership verifier](../internal/jobs/checker/ownership_verifier.go),
+   [failure tracker](../internal/jobs/checker/failure_tracker.go) and
+   [ownerless settler](../internal/jobs/checker/ownerless_settler.go).
    `GetNextJudge`, `AddWorkspaceJudge` and `SetWorkspaceJudges` in the
    [workspace judge cache](../internal/jobs/checker/judges/judges_handler.go)
    select judges and apply cache updates. Their
@@ -274,6 +275,17 @@ If an import changed the payload during the check, `complete.lua` merges the
 worker's ownership delta into that newer payload, retaining newly added
 workspaces and credentials. Both requeue forms reject a stale lease.
 
+A claimed route whose queued owners are all gone from the checker settings is
+not checked. The worker hands it to the runtime's ownerless settler and moves
+on. The settler marks the stored payload with trailing whitespace, then asks
+PostgreSQL in batches who manages the route. It removes a route nobody manages
+and corrects a payload that lists other owners than PostgreSQL. Both need the
+claim's lease and its marked payload, so an import during the claim wins, even
+one that publishes the same bytes. Everything else, lookup errors included,
+changes nothing. The settler never ends or moves the lease of a route it keeps;
+that lease expires within five minutes and the route is claimed again. A settler
+that is full turns a route away in the same way.
+
 ## Result admission, persistence and recovery
 
 `AddProxyStatisticForWorkspaces` hands the result to asynchronous ingestion. Its
@@ -321,7 +333,8 @@ Filter/source read models (`internal/readmodel`), reputation calculation and das
 run asynchronously after this boundary and can lag it.
 During shutdown, producers stop first. Checker workers are producers; once the
 dispatcher has joined them, the checker's failure-tracking and ownership
-batchers process the requests they received and stop. Statistics and usage
+batchers process the requests they received and stop. The ownerless settler
+stops at once; the leases of the claims it drops expire. Statistics and usage
 consumers then join their workers, including reputation refreshes. The check
 usage meter is one of these consumers: `bootstrap` runs the process's
 `checkpace.Pacer`, the one `app` constructs and also hands to both queues and

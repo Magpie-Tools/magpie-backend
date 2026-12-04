@@ -10,7 +10,18 @@ end
 if ARGV[4] ~= '' then
   local payload = ARGV[4]
   local current = redis.call('GET', payload_key)
-  if current and ARGV[5] ~= '' and current ~= ARGV[5] then
+  -- mark.lua's trailing whitespace is not a change of the payload. Without this
+  -- a marked and an unmarked copy would be merged, and cjson rounds large IDs.
+  local function unmarked(s)
+    local n = #s
+    while n > 0 do
+      local b = s:byte(n)
+      if b ~= 32 and b ~= 9 and b ~= 10 and b ~= 13 then break end
+      n = n - 1
+    end
+    return s:sub(1, n)
+  end
+  if current and ARGV[5] ~= '' and current ~= ARGV[5] and unmarked(current) ~= unmarked(ARGV[5]) then
     -- Apply only this worker's ownership delta to the current payload. Keep
     -- credentials and workspaces published while the check was running.
     local live, before, after = cjson.decode(current), cjson.decode(ARGV[5]), cjson.decode(payload)
