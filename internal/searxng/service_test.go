@@ -1222,3 +1222,55 @@ func TestServiceRunNow_RespectsRobotsSetting(t *testing.T) {
 		t.Fatalf("RespectRobots=false summary = %+v, want 1 added and 1 active", sum2)
 	}
 }
+
+type recordingExpander struct {
+	mu      sync.Mutex
+	targets []ExpandTarget
+}
+
+func (r *recordingExpander) Expand(_ context.Context, target ExpandTarget) (ExpandResult, error) {
+	r.mu.Lock()
+	r.targets = append(r.targets, target)
+	r.mu.Unlock()
+	return ExpandResult{
+		URLs: []string{"https://raw.githubusercontent.com/org/free-proxies/main/http.txt"},
+	}, nil
+}
+
+func TestServiceRunNow_ForwardsGitHubTokenToExpander(t *testing.T) {
+	db := testdb.OpenSQLite(t)
+	_, ws := seedUserAndWorkspace(t, db, "admin@example.test", "admin", "Admin Token")
+
+	cfg := defaultTestConfig(ws.ID)
+	cfg.GitHubToken = "github_pat_service_token"
+
+	exp := &recordingExpander{}
+	client := &fakeSearchClient{
+		handler: func(_ SearchRequest) (SearchResponse, error) {
+			return SearchResponse{
+				Results: []SearchResult{{URL: "https://github.com/org/free-proxies"}},
+			}, nil
+		},
+	}
+
+	svc := NewService(db, ServiceOptions{
+		Client:      client,
+		Expander:    exp,
+		Prober:      acceptAllProber{},
+		Sources:     newDBSourceManager(t, db),
+		ConfigFunc:  func() config.SearXNGPluginConfig { return cfg },
+		Now:         func() time.Time { return time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC) },
+		RunWithLock: immediateLock,
+	})
+
+	sum, err := svc.RunNow(context.Background())
+	if err != nil {
+		t.Fatalf("RunNow failed: %v", err)
+	}
+	if sum.SourcesAdded != 1 {
+		t.Fatalf("SourcesAdded = %d, want 1", sum.SourcesAdded)
+	}
+	if len(exp.targets) != 1 || exp.targets[0].GitHubToken != "github_pat_service_token" {
+		t.Fatalf("expander received targets = %+v, want GitHubToken=%q", exp.targets, "github_pat_service_token")
+	}
+}

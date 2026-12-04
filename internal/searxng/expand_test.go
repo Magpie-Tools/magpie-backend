@@ -437,3 +437,95 @@ func TestRepoExpander_EnforcesStrictPublicEgressEvenWithPrivateOverride(t *testi
 		t.Fatalf("expected strict-public rejection for loopback GitHubAPIBase, got res=%+v err=%v", res, err)
 	}
 }
+
+func TestRepoExpander_TargetGitHubTokenOverridesEnvAndResetsRateLimit(t *testing.T) {
+	t.Setenv("SEARXNG_GITHUB_TOKEN", "env-token")
+
+	var authHeaders []string
+	var nonGitHubAuth string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		origHost := r.Header.Get("X-Original-Host")
+		if origHost != "api.github.com" {
+			if got := r.Header.Get("Authorization"); got != "" {
+				nonGitHubAuth = got
+			}
+			if r.URL.Path == "/org/repo/main/README.md" {
+				_, _ = w.Write([]byte("https://raw.githubusercontent.com/org/repo/main/http.txt"))
+				return
+			}
+			if r.URL.RawPath == "/api/v4/projects/group%2Fproxies" {
+				_, _ = w.Write([]byte(`{"default_branch":"main"}`))
+				return
+			}
+			if r.URL.RawPath == "/api/v4/projects/group%2Fproxies/repository/tree" {
+				_, _ = w.Write([]byte(`[{"path":"http.txt","type":"blob"}]`))
+				return
+			}
+			http.NotFound(w, r)
+			return
+		}
+
+		auth := r.Header.Get("Authorization")
+		authHeaders = append(authHeaders, auth)
+
+		// Rate-limit the env token, succeed for the settings override token.
+		if auth == "Bearer env-token" {
+			w.Header().Set("X-RateLimit-Remaining", "0")
+			w.Header().Set("X-RateLimit-Reset", "9999999999")
+			http.Error(w, `{"message":"API rate limit exceeded"}`, http.StatusForbidden)
+			return
+		}
+		if r.URL.Path == "/repos/org/repo/contents" {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`[
+				{"name":"http.txt","path":"http.txt","type":"file","size":512,"download_url":"https://raw.githubusercontent.com/org/repo/main/http.txt"}
+			]`))
+			return
+		}
+		http.NotFound(w, r)
+	}))
+	defer srv.Close()
+
+	now := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
+	exp := NewRepoExpander(RepoExpanderOptions{
+		HTTPClient: newRoutedHTTPClient(srv),
+		Now:        func() time.Time { return now },
+	})
+	exp.validateURL = nil
+
+	// 1. Blank target token falls back to SEARXNG_GITHUB_TOKEN and records rate limit for it.
+	ghTarget, _ := ParseExpandableURL("https://github.com/org/repo")
+	res1, err := exp.Expand(context.Background(), ghTarget)
+	if err != nil {
+		t.Fatalf("Expand with env fallback failed: %v", err)
+	}
+	if !slices.Equal(res1.URLs, []string{"https://raw.githubusercontent.com/org/repo/main/http.txt"}) {
+		t.Fatalf("unexpected README fallback URLs: %v", res1.URLs)
+	}
+
+	// 2. Setting a new token on the target bypasses the previous token's backoff
+	// immediately and sends the new Bearer header to api.github.com.
+	ghTarget.GitHubToken = "  settings-token  "
+	res2, err := exp.Expand(context.Background(), ghTarget)
+	if err != nil {
+		t.Fatalf("Expand with settings token failed: %v", err)
+	}
+	if !slices.Equal(res2.URLs, []string{"https://raw.githubusercontent.com/org/repo/main/http.txt"}) {
+		t.Fatalf("unexpected API URLs with settings token: %v", res2.URLs)
+	}
+
+	// 3. GitLab requests must never receive the GitHub Authorization header.
+	glTarget, _ := ParseExpandableURL("https://gitlab.com/group/proxies")
+	glTarget.GitHubToken = "settings-token"
+	if _, err := exp.Expand(context.Background(), glTarget); err != nil {
+		t.Fatalf("Expand GitLab failed: %v", err)
+	}
+
+	wantAuth := []string{"Bearer env-token", "Bearer settings-token"}
+	if !slices.Equal(authHeaders, wantAuth) {
+		t.Fatalf("GitHub API Authorization headers = %v, want %v", authHeaders, wantAuth)
+	}
+	if nonGitHubAuth != "" {
+		t.Fatalf("non-GitHub host received Authorization header: %q", nonGitHubAuth)
+	}
+}
