@@ -7,11 +7,11 @@ import (
 	"strings"
 	"time"
 
-	"magpie/internal/app/bootstrap"
-	"magpie/internal/app/version"
-	"magpie/internal/checkpace"
-	"magpie/internal/platform/pg"
-	"magpie/internal/support"
+	"maglane/internal/app/bootstrap"
+	"maglane/internal/app/version"
+	"maglane/internal/checkpace"
+	"maglane/internal/platform/pg"
+	"maglane/internal/support"
 )
 
 const (

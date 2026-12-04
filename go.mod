@@ -1,4 +1,4 @@
-module magpie
+module maglane
 
 go 1.27.4
 

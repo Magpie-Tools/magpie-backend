@@ -5,16 +5,16 @@ import (
 	"errors"
 	"time"
 
-	"magpie/internal/config"
-	"magpie/internal/database"
-	"magpie/internal/ipgeolocation"
-	"magpie/internal/support"
+	"maglane/internal/config"
+	"maglane/internal/database"
+	"maglane/internal/ipgeolocation"
+	"maglane/internal/support"
 
 	"github.com/charmbracelet/log"
 )
 
 func StartIPGeolocationRoutine(ctx context.Context) {
-	err := support.RunWithLeader(ctx, "magpie:leader:ipgeolocation", support.DefaultLeadershipTTL, func(leaderCtx context.Context) {
+	err := support.RunWithLeader(ctx, "maglane:leader:ipgeolocation", support.DefaultLeadershipTTL, func(leaderCtx context.Context) {
 		client := ipgeolocation.Client{}
 		for leaderCtx.Err() == nil {
 			wait, err := runIPGeolocationOnce(leaderCtx, client, time.Now().UTC())

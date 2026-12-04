@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/checkpace"
-	"magpie/internal/domain"
+	"maglane/internal/checkpace"
+	"maglane/internal/domain"
 
 	"github.com/alicebob/miniredis/v2"
 	"github.com/redis/go-redis/v9"

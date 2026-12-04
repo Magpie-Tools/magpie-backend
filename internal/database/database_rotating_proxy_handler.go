@@ -9,12 +9,12 @@ import (
 	"strings"
 	"time"
 
-	"magpie/internal/alerts"
-	"magpie/internal/api/dto"
-	"magpie/internal/domain"
-	"magpie/internal/evidence"
-	"magpie/internal/platform/pg"
-	"magpie/internal/support"
+	"maglane/internal/alerts"
+	"maglane/internal/api/dto"
+	"maglane/internal/domain"
+	"maglane/internal/evidence"
+	"maglane/internal/platform/pg"
+	"maglane/internal/support"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"magpie/internal/api/dto"
+	"maglane/internal/api/dto"
 )
 
 const (

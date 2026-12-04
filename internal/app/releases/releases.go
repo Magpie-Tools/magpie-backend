@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	githubReleasesURL = "https://api.github.com/repos/Magpie-Tools/magpie/releases"
+	githubReleasesURL = "https://api.github.com/repos/maglane-io/maglane/releases"
 	cacheTTL          = 15 * time.Minute
 )
 
@@ -103,7 +103,7 @@ func fetchFromGitHub(ctx context.Context, etag string) ([]Release, string, bool,
 	}
 
 	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "magpie-backend")
+	req.Header.Set("User-Agent", "maglane-backend")
 
 	if token := strings.TrimSpace(os.Getenv("GITHUB_TOKEN")); token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)

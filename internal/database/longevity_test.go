@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/platform/schema"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/platform/schema"
 )
 
 func TestBackendLongevityMonthlyPartitionHorizon(t *testing.T) {
@@ -69,7 +69,7 @@ func TestBackendLongevityEventLedgerStorage(t *testing.T) {
 	for start := 0; start < total; start += 5000 {
 		stats := make([]domain.ProxyStatistic, 5000)
 		for i := range stats {
-			stats[i].EventStream = "magpie:proxy_statistics:stream"
+			stats[i].EventStream = "maglane:proxy_statistics:stream"
 			stats[i].EventID = fmt.Sprintf("%d-0", 1700000000000+start+i)
 		}
 		accepted, err := acceptProxyStatisticEvents(db, stats)

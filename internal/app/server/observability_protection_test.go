@@ -5,7 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"magpie/internal/config"
+	"maglane/internal/config"
 )
 
 func TestObservabilityProtection_LocalDefaultAllowsPublic(t *testing.T) {
@@ -81,7 +81,7 @@ func TestObservabilityProtection_UsesInProductionModeFlagDefault(t *testing.T) {
 	t.Setenv("APP_ENV", "")
 	t.Setenv("ENVIRONMENT", "")
 	t.Setenv("GO_ENV", "")
-	t.Setenv("MAGPIE_ENV", "")
+	t.Setenv("MAGLANE_ENV", "")
 	t.Setenv(envAllowPublicObservabilityEndpoints, "")
 	t.Setenv(envObservabilityToken, "")
 

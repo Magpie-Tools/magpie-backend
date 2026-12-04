@@ -2,10 +2,10 @@ package checker
 
 import (
 	"fmt"
-	"magpie/internal/api/dto"
-	"magpie/internal/checkerconfig"
-	"magpie/internal/checkpace"
-	"magpie/internal/domain"
+	"maglane/internal/api/dto"
+	"maglane/internal/checkerconfig"
+	"maglane/internal/checkpace"
+	"maglane/internal/domain"
 	"net"
 	"net/http"
 	"net/http/httptest"

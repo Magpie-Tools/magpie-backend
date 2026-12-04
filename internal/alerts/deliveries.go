@@ -8,8 +8,8 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
 )
 
 const AlertMaximumDeliveryAttempts = 4

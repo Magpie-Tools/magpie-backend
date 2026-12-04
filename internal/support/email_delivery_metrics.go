@@ -12,7 +12,7 @@ var (
 
 	emailDeliveryTotal = prometheus.NewCounterVec(
 		prometheus.CounterOpts{
-			Name: "magpie_email_delivery_total",
+			Name: "maglane_email_delivery_total",
 			Help: "Outbound email delivery attempts grouped by kind and result.",
 		},
 		[]string{"kind", "result"},
@@ -20,7 +20,7 @@ var (
 
 	emailDeliveryQueueDepth = prometheus.NewGauge(
 		prometheus.GaugeOpts{
-			Name: "magpie_email_delivery_queue_depth",
+			Name: "maglane_email_delivery_queue_depth",
 			Help: "Current number of queued outbound emails.",
 		},
 	)

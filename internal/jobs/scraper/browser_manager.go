@@ -13,7 +13,7 @@ import (
 
 	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/launcher"
-	"magpie/internal/support"
+	"maglane/internal/support"
 )
 
 const (
@@ -146,7 +146,7 @@ func (m *browserManager) close() {
 }
 
 func launchScraperBrowser(ctx context.Context) (*browserInstance, error) {
-	profile, err := os.MkdirTemp("", "magpie-chromium-")
+	profile, err := os.MkdirTemp("", "maglane-chromium-")
 	if err != nil {
 		return nil, err
 	}

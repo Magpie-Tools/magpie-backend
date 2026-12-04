@@ -6,7 +6,7 @@ import (
 )
 
 func TestReadWorkspaceInvitationConfigDefaultsAndBounds(t *testing.T) {
-	t.Setenv(envPublicAppURL, "https://magpie.example/base")
+	t.Setenv(envPublicAppURL, "https://maglane.example/base")
 	t.Setenv(envWorkspaceInvitationTTLHours, "")
 
 	cfg, err := ReadWorkspaceInvitationConfig()
@@ -20,7 +20,7 @@ func TestReadWorkspaceInvitationConfigDefaultsAndBounds(t *testing.T) {
 	if err != nil {
 		t.Fatalf("build invitations URL: %v", err)
 	}
-	if url != "https://magpie.example/base/invitations" {
+	if url != "https://maglane.example/base/invitations" {
 		t.Fatalf("invitations URL = %q", url)
 	}
 
@@ -37,8 +37,8 @@ func TestReadWorkspaceInvitationConfigDefaultsAndBounds(t *testing.T) {
 func TestRequireWorkspaceInvitationConfigNeedsPublicURLForConfiguredMail(t *testing.T) {
 	t.Setenv(envWorkspaceInvitationTTLHours, "")
 	t.Setenv(envPublicAppURL, "")
-	t.Setenv(envMailFromAddress, "magpie@example.test")
-	t.Setenv(envMailFromName, "Magpie")
+	t.Setenv(envMailFromAddress, "maglane@example.test")
+	t.Setenv(envMailFromName, "Maglane")
 	t.Setenv(envSMTPHost, "smtp.example.test")
 	t.Setenv(envSMTPPort, "587")
 	t.Setenv(envSMTPUsername, "")
@@ -48,7 +48,7 @@ func TestRequireWorkspaceInvitationConfigNeedsPublicURLForConfiguredMail(t *test
 		t.Fatal("configured invitation email unexpectedly accepted without PUBLIC_APP_URL")
 	}
 
-	t.Setenv(envPublicAppURL, "https://magpie.example")
+	t.Setenv(envPublicAppURL, "https://maglane.example")
 	if err := RequireWorkspaceInvitationConfigValid(); err != nil {
 		t.Fatalf("valid invitation configuration rejected: %v", err)
 	}

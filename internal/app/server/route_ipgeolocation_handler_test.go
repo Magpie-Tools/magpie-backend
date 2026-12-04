@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/auth"
-	"magpie/internal/config"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
+	"maglane/internal/auth"
+	"maglane/internal/config"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
 )
 
 func TestIPGeolocationStatusRequiresAdminAndDoesNotExposeCredentials(t *testing.T) {

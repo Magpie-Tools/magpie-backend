@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/platform/schema"
-	testdb "magpie/internal/testkit/db"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/platform/schema"
+	testdb "maglane/internal/testkit/db"
 
 	"gorm.io/gorm"
 )
@@ -23,9 +23,9 @@ import (
 // Opt in because the release-scale fixture contains eight million preexisting
 // projection rows and all production indexes before measuring updates.
 func TestProxyFilterIndexUpdateCostPopulatedPostgres(t *testing.T) {
-	value := os.Getenv("MAGPIE_TEST_PROXY_FILTER_INDEX_ROUTES")
+	value := os.Getenv("MAGLANE_TEST_PROXY_FILTER_INDEX_ROUTES")
 	if value == "" {
-		t.Skip("MAGPIE_TEST_PROXY_FILTER_INDEX_ROUTES is not set")
+		t.Skip("MAGLANE_TEST_PROXY_FILTER_INDEX_ROUTES is not set")
 	}
 	routes, err := strconv.Atoi(value)
 	if err != nil || routes < 1000 {
@@ -322,7 +322,7 @@ WHERE ufi.proxy_id IN ? AND ufi.alive AND ufi.alive_http AND ufi.latest_check=pl
 
 func writeProxyFilterIndexEvidence(t testing.TB, name string, encoded []byte) {
 	t.Helper()
-	if path := os.Getenv("MAGPIE_TEST_PROXY_FILTER_INDEX_EVIDENCE_DIR"); path != "" {
+	if path := os.Getenv("MAGLANE_TEST_PROXY_FILTER_INDEX_EVIDENCE_DIR"); path != "" {
 		if err := os.MkdirAll(path, 0700); err != nil {
 			t.Fatal(err)
 		}

@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/checkerconfig"
-	"magpie/internal/checkpace"
-	"magpie/internal/domain"
-	"magpie/internal/support"
+	"maglane/internal/checkerconfig"
+	"maglane/internal/checkpace"
+	"maglane/internal/domain"
+	"maglane/internal/support"
 )
 
 // withPace returns a runtime whose Pacer publishes snapshot, which may be nil

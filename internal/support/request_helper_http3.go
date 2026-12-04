@@ -5,7 +5,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 	"net"
 	"net/http"
 	"net/url"

@@ -7,12 +7,12 @@ import (
 	"strings"
 	"time"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/config"
-	"magpie/internal/domain"
-	"magpie/internal/evidence"
-	"magpie/internal/ipgeolocation"
-	"magpie/internal/platform/pg"
+	"maglane/internal/api/dto"
+	"maglane/internal/config"
+	"maglane/internal/domain"
+	"maglane/internal/evidence"
+	"maglane/internal/ipgeolocation"
+	"maglane/internal/platform/pg"
 
 	"gorm.io/gorm"
 )

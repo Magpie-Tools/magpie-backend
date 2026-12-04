@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/config"
-	"magpie/internal/domain"
-	"magpie/internal/ipgeolocation"
-	"magpie/internal/platform/pg"
+	"maglane/internal/config"
+	"maglane/internal/domain"
+	"maglane/internal/ipgeolocation"
+	"maglane/internal/platform/pg"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"

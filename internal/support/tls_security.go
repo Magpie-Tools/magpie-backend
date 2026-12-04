@@ -1,9 +1,16 @@
 package support
 
+import (
+	"strconv"
+
+	"maglane/internal/platform/envvar"
+)
+
 const (
-	allowInsecureUpstreamTLSEnv = "MAGPIE_ALLOW_INSECURE_UPSTREAM_TLS"
+	allowInsecureUpstreamTLSEnv = "MAGLANE_ALLOW_INSECURE_UPSTREAM_TLS"
 )
 
 func AllowInsecureUpstreamTLS() bool {
-	return GetEnvBool(allowInsecureUpstreamTLSEnv, false)
+	allowed, _ := strconv.ParseBool(envvar.GetRenamed(allowInsecureUpstreamTLSEnv))
+	return allowed
 }

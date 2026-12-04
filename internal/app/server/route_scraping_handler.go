@@ -12,14 +12,14 @@ import (
 	"strings"
 	"time"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/config"
-	"magpie/internal/database"
-	"magpie/internal/domain"
-	sitequeue "magpie/internal/jobs/queue/sites"
-	"magpie/internal/jobs/scraper"
-	"magpie/internal/scrapestore"
-	"magpie/internal/support"
+	"maglane/internal/api/dto"
+	"maglane/internal/config"
+	"maglane/internal/database"
+	"maglane/internal/domain"
+	sitequeue "maglane/internal/jobs/queue/sites"
+	"maglane/internal/jobs/scraper"
+	"maglane/internal/scrapestore"
+	"maglane/internal/support"
 
 	"github.com/charmbracelet/log"
 )

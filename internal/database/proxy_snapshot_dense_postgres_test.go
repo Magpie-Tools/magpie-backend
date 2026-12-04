@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
-	"magpie/internal/evidence"
-	testdb "magpie/internal/testkit/db"
+	"maglane/internal/domain"
+	"maglane/internal/evidence"
+	testdb "maglane/internal/testkit/db"
 
 	"gorm.io/gorm"
 )

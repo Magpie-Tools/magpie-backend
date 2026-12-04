@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
-	"magpie/internal/security"
+	"maglane/internal/domain"
+	"maglane/internal/security"
 
 	"github.com/redis/go-redis/v9"
 )

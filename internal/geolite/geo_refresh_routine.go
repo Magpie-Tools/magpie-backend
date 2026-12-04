@@ -6,14 +6,14 @@ import (
 	"sync/atomic"
 	"time"
 
-	"magpie/internal/config"
-	"magpie/internal/support"
+	"maglane/internal/config"
+	"maglane/internal/support"
 
 	"github.com/charmbracelet/log"
 )
 
 const (
-	proxyGeoRefreshLockKey        = "magpie:leader:proxy_geo_refresh"
+	proxyGeoRefreshLockKey        = "maglane:leader:proxy_geo_refresh"
 	proxyGeoRefreshFallbackTicker = 24 * time.Hour
 )
 

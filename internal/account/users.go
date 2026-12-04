@@ -1,7 +1,7 @@
 package account
 
-import "magpie/internal/domain"
-import "magpie/internal/platform/pg"
+import "maglane/internal/domain"
+import "maglane/internal/platform/pg"
 
 func GetUserFromId(id uint) domain.User {
 	var users domain.User

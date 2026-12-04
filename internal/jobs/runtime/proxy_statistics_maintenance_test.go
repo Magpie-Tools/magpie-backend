@@ -8,9 +8,9 @@ import (
 
 	"github.com/alicebob/miniredis/v2"
 	"github.com/redis/go-redis/v9"
-	"magpie/internal/database"
-	"magpie/internal/domain"
-	"magpie/internal/support"
+	"maglane/internal/database"
+	"maglane/internal/domain"
+	"maglane/internal/support"
 )
 
 func TestStreamMaintenancePreservesPendingAndRejectsRetiredReplay(t *testing.T) {
@@ -159,8 +159,8 @@ func TestStatisticsStreamStartsAfterInitialRedisOutage(t *testing.T) {
 	t.Setenv("REDIS_PASSWORD", "")
 	t.Setenv("REDIS_CONNECT_RETRY_BACKOFF_MS", "1")
 	t.Setenv(envProxyStatisticsRedisStreamEnabled, "true")
-	t.Setenv(envProxyStatisticsRedisStreamKey, cfg.streamKey)
-	t.Setenv(envProxyStatisticsRedisStreamGroup, cfg.groupName)
+	t.Setenv("PROXY_STATISTICS_REDIS_STREAM_KEY", cfg.streamKey)
+	t.Setenv("PROXY_STATISTICS_REDIS_STREAM_GROUP", cfg.groupName)
 	t.Setenv(envProxyStatisticsIngestWorkers, "1")
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()

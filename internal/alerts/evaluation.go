@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"magpie/internal/domain"
-	"magpie/internal/evidence"
-	"magpie/internal/platform/pg"
+	"maglane/internal/domain"
+	"maglane/internal/evidence"
+	"maglane/internal/platform/pg"
 )
 
 const AlertWindow = 15 * time.Minute

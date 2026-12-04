@@ -6,10 +6,10 @@ import (
 	"strconv"
 
 	"gorm.io/gorm"
-	"magpie/internal/alerts"
-	"magpie/internal/api/dto"
-	"magpie/internal/auth"
-	"magpie/internal/domain"
+	"maglane/internal/alerts"
+	"maglane/internal/api/dto"
+	"maglane/internal/auth"
+	"maglane/internal/domain"
 )
 
 func registerAlertRoutes(mux *http.ServeMux) {

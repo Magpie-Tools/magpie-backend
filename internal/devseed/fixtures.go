@@ -8,13 +8,13 @@ import (
 	"strings"
 	"time"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/checkerconfig"
-	"magpie/internal/config"
-	"magpie/internal/domain"
-	"magpie/internal/readmodel"
-	"magpie/internal/security"
-	"magpie/internal/support/reputation"
+	"maglane/internal/api/dto"
+	"maglane/internal/checkerconfig"
+	"maglane/internal/config"
+	"maglane/internal/domain"
+	"maglane/internal/readmodel"
+	"maglane/internal/security"
+	"maglane/internal/support/reputation"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -22,6 +22,7 @@ import (
 
 func createDevelopmentFixtures(tx *gorm.DB, users []domain.User, options DevelopmentSeedOptions, result *DevelopmentSeedResult) error {
 	namespaceHash := sha256.Sum256([]byte(strings.Join(options.Emails, ",")))
+	// The fixture namespace and persisted identifiers keep existing resets idempotent.
 	namespace := "magpie-fixtures-" + hex.EncodeToString(namespaceHash[:6])
 	judges := make([]domain.JudgeWithRegex, 0, 4)
 	for i, scheme := range []string{"http", "https", "http", "https"} {
@@ -348,7 +349,7 @@ func seedDevelopmentMeasurements(tx *gorm.DB, workspace domain.Workspace, proxie
 					metrics.BestAnonymity = level.Name
 				}
 				if day == 0 && i < 25 {
-					stat.ResponseBody = fmt.Sprintf("MAGPIE_DEVELOPMENT_FIXTURE = true\nREMOTE_ADDR = %s\nHTTP_USER_AGENT = Magpie development data\nCHECK_RESULT = %t\n", proxy.GetHost(), alive)
+					stat.ResponseBody = fmt.Sprintf("MAGPIE_DEVELOPMENT_FIXTURE = true\nREMOTE_ADDR = %s\nHTTP_USER_AGENT = Maglane development data\nCHECK_RESULT = %t\n", proxy.GetHost(), alive)
 				}
 				statistics = append(statistics, stat)
 				metrics.TotalChecks++

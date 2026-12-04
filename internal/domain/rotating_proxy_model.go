@@ -1,11 +1,11 @@
 package domain
 
 import (
-	"magpie/internal/instanceid"
+	"maglane/internal/instanceid"
 	"strings"
 	"time"
 
-	"magpie/internal/security"
+	"maglane/internal/security"
 
 	"gorm.io/gorm"
 )

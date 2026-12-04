@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 
 	"github.com/quic-go/quic-go/http3"
 )

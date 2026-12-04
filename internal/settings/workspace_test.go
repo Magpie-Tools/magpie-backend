@@ -8,10 +8,10 @@ import (
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
-	"magpie/internal/api/dto"
-	"magpie/internal/checkerconfig"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
+	"maglane/internal/api/dto"
+	"maglane/internal/checkerconfig"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
 )
 
 func TestColumnOnlySaveSkipsWorkspaceMutationAndCheckerRefresh(t *testing.T) {

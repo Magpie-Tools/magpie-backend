@@ -8,9 +8,9 @@ import (
 	"context"
 	"testing"
 
-	"magpie/internal/account"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
+	"maglane/internal/account"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
 )
 
 func TestNotificationReadsAreRemovedWithAccountDeletion(t *testing.T) {

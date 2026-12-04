@@ -3,8 +3,8 @@ package workspace
 import (
 	"testing"
 
-	"magpie/internal/domain"
-	testdb "magpie/internal/testkit/db"
+	"maglane/internal/domain"
+	testdb "maglane/internal/testkit/db"
 
 	"gorm.io/gorm"
 )

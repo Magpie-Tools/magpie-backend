@@ -101,7 +101,7 @@ func buildEmailMessage(cfg EmailConfig, recipient, subject, body string, sentAt 
 
 func writeEmailBody(message *bytes.Buffer, body string, sentAt time.Time) {
 	if isHTMLBody(body) {
-		boundary := fmt.Sprintf("magpie-alt-%d", sentAt.UnixNano())
+		boundary := fmt.Sprintf("maglane-alt-%d", sentAt.UnixNano())
 		message.WriteString("Content-Type: multipart/alternative; boundary=\"" + boundary + "\"\r\n")
 		message.WriteString("\r\n")
 		message.WriteString("--" + boundary + "\r\n")

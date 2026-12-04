@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"magpie/internal/database"
-	"magpie/internal/support"
+	"maglane/internal/database"
+	"maglane/internal/support"
 
 	"github.com/charmbracelet/log"
 	"github.com/prometheus/client_golang/prometheus"
@@ -25,7 +25,7 @@ return #ARGV - 1
 var ackDeleteStatisticScript = redis.NewScript(ackDeleteStatisticScriptSource)
 
 var statisticReplayFloorTime = prometheus.NewGauge(prometheus.GaugeOpts{
-	Name: "magpie_statistics_replay_floor_timestamp_seconds", Help: "Stream timestamp before which individual event identities can be retired. A stalled pending event holds this floor back.",
+	Name: "maglane_statistics_replay_floor_timestamp_seconds", Help: "Stream timestamp before which individual event identities can be retired. A stalled pending event holds this floor back.",
 })
 
 func init() { prometheus.MustRegister(statisticReplayFloorTime) }
@@ -63,7 +63,7 @@ func repairProxyStatisticGroup(ctx context.Context, client *redis.Client, cfg pr
 
 func runProxyStatisticStreamMaintenance(ctx context.Context) {
 	client, cfg := proxyStatisticStreamSnapshot()
-	err := support.RunWithLeader(ctx, "magpie:leader:statistics_stream_maintenance:"+cfg.streamKey, support.DefaultLeadershipTTL, func(leaderCtx context.Context) {
+	err := support.RunWithLeader(ctx, "maglane:leader:statistics_stream_maintenance:"+cfg.streamKey, support.DefaultLeadershipTTL, func(leaderCtx context.Context) {
 		ticker := time.NewTicker(time.Minute)
 		defer ticker.Stop()
 		for {
@@ -118,7 +118,7 @@ func maintainProxyStatisticStream(ctx context.Context, client *redis.Client, cfg
 	batchSize := max(1, support.GetEnvInt("PROXY_STATISTICS_LEDGER_RETENTION_BATCH_SIZE", 50_000))
 	maxBatches := max(1, support.GetEnvInt("PROXY_STATISTICS_LEDGER_RETENTION_MAX_BATCHES", 240))
 	for batch := 0; batch < maxBatches; batch++ {
-		deleted, err := database.RetireProxyStatisticEvents(opCtx, cfg.streamKey, before, batchSize)
+		deleted, err := database.RetireProxyStatisticEvents(opCtx, cfg.ledgerStream(), before, batchSize)
 		if err != nil {
 			return err
 		}

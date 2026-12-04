@@ -6,9 +6,9 @@ import (
 	"github.com/charmbracelet/log"
 	gqlhandler "github.com/graphql-go/handler"
 
-	"magpie/internal/auth"
-	"magpie/internal/dashboard"
-	gqlschema "magpie/internal/graphql"
+	"maglane/internal/auth"
+	"maglane/internal/dashboard"
+	gqlschema "maglane/internal/graphql"
 )
 
 // newGraphQLHandler builds the GraphQL handler. views is the process's

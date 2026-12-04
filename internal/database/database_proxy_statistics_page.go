@@ -5,10 +5,10 @@ import (
 	"strings"
 	"time"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/domain"
-	"magpie/internal/evidence"
-	"magpie/internal/platform/pg"
+	"maglane/internal/api/dto"
+	"maglane/internal/domain"
+	"maglane/internal/evidence"
+	"maglane/internal/platform/pg"
 
 	"gorm.io/gorm"
 )

@@ -294,7 +294,7 @@ checker can finish its cycle and schedule another check before this result is
 visible in PostgreSQL.
 
 Redis Streams are enabled by default. Producers append to
-`magpie:proxy_statistics:stream`; consumers share a group and buffer batches.
+`maglane:proxy_statistics:stream`; consumers share a group and buffer batches.
 The normal flush threshold is 5,000 results or a 15-second timer per worker.
 Partial pending-recovery batches also flush before waiting for new traffic.
 Memory consumers remain available when Redis is disabled, initialization has
@@ -405,12 +405,12 @@ From the backend repository root, run the required checks before merging:
 go test ./... -count=1
 go test -race ./... -count=1
 go vet ./...
-go build ./cmd/magpie
+go build ./cmd/maglane
 ```
 
-Set `MAGPIE_TEST_POSTGRES_DSN` to an isolated PostgreSQL database for storage and
+Set `MAGLANE_TEST_POSTGRES_DSN` to an isolated PostgreSQL database for storage and
 health integration tests. Statistics recovery and application startup tests can
-also use `MAGPIE_TEST_REDIS_URL`. Queue concurrency tests can use
-`MAGPIE_TEST_QUEUE_REDIS_URL`; give them a separate disposable Redis database
+also use `MAGLANE_TEST_REDIS_URL`. Queue concurrency tests can use
+`MAGLANE_TEST_QUEUE_REDIS_URL`; give them a separate disposable Redis database
 because their fixture flushes it. Without these settings, most tests use SQLite
 and miniredis, and tests requiring the real services skip.

@@ -55,18 +55,18 @@ When enabling outbound password recovery, set:
 
 ```env
 MAIL_FROM_ADDRESS=no-reply@example.com
-MAIL_FROM_NAME=Magpie
+MAIL_FROM_NAME=Maglane
 SMTP_HOST=smtp.example.com
 SMTP_PORT=587
 SMTP_USERNAME=smtp-user
 SMTP_PASSWORD=smtp-password
-PUBLIC_APP_URL=https://magpie.example.com
+PUBLIC_APP_URL=https://maglane.example.com
 ```
 
 Optional:
 
 ```env
-EMAIL_BRAND_IMAGE_URL=https://magpie.example.com/magpie-email-header.png
+EMAIL_BRAND_IMAGE_URL=https://maglane.example.com/maglane-email-header.png
 PASSWORD_RESET_TOKEN_TTL_MINUTES=30
 PASSWORD_RESET_CLEANUP_INTERVAL=1h
 EMAIL_OUTBOX_POLL_INTERVAL=5s
@@ -93,5 +93,5 @@ Password creation and reset currently require:
 ## Observability
 
 Prometheus metrics:
-- `magpie_email_delivery_total`
-- `magpie_email_delivery_queue_depth`
+- `maglane_email_delivery_total`
+- `maglane_email_delivery_queue_depth`

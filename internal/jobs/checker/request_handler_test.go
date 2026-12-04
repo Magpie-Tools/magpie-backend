@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
-	"magpie/internal/support"
+	"maglane/internal/domain"
+	"maglane/internal/support"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)

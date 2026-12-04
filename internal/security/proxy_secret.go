@@ -11,7 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"magpie/internal/config"
+	"maglane/internal/config"
 	"os"
 	"strings"
 	"sync"

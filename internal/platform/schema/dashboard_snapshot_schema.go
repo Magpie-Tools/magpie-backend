@@ -1,7 +1,7 @@
 package schema
 
 import (
-	"magpie/internal/platform/pg"
+	"maglane/internal/platform/pg"
 
 	"gorm.io/gorm"
 )

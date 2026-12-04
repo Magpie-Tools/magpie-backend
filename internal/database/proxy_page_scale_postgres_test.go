@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/platform/pg"
-	"magpie/internal/platform/schema"
+	"maglane/internal/api/dto"
+	"maglane/internal/platform/pg"
+	"maglane/internal/platform/schema"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"

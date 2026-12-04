@@ -7,18 +7,18 @@ import (
 )
 
 func TestReadPort(t *testing.T) {
-	t.Setenv("MAGPIE_PORT_VALID", "12345")
-	if got := readPort("MAGPIE_PORT_VALID"); got != 12345 {
+	t.Setenv("MAGLANE_PORT_VALID", "12345")
+	if got := readPort("MAGLANE_PORT_VALID"); got != 12345 {
 		t.Fatalf("readPort returned %d, want 12345", got)
 	}
 
-	t.Setenv("MAGPIE_PORT_INVALID", "not-a-number")
-	if got := readPort("MAGPIE_PORT_INVALID"); got != 0 {
+	t.Setenv("MAGLANE_PORT_INVALID", "not-a-number")
+	if got := readPort("MAGLANE_PORT_INVALID"); got != 0 {
 		t.Fatalf("readPort with invalid value returned %d, want 0", got)
 	}
 
-	t.Setenv("MAGPIE_PORT_ZERO", "0")
-	if got := readPort("MAGPIE_PORT_ZERO"); got != 0 {
+	t.Setenv("MAGLANE_PORT_ZERO", "0")
+	if got := readPort("MAGLANE_PORT_ZERO"); got != 0 {
 		t.Fatalf("readPort with zero value returned %d, want 0", got)
 	}
 }

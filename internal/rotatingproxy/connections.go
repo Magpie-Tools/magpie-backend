@@ -5,8 +5,8 @@ import (
 	"net"
 	"sync"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/support"
+	"maglane/internal/api/dto"
+	"maglane/internal/support"
 )
 
 const envRotatingProxyMaxConcurrentTunnels = "ROTATING_PROXY_MAX_CONCURRENT_TUNNELS"

@@ -3,7 +3,7 @@ package support
 import (
 	"testing"
 
-	"magpie/internal/api/dto"
+	"maglane/internal/api/dto"
 )
 
 func TestFormatScrapeSourceIncludesProtocolUrlAndCounts(t *testing.T) {

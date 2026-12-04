@@ -11,14 +11,16 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+
+	"maglane/internal/platform/envvar"
 )
 
 const (
-	envInstanceID           = "MAGPIE_INSTANCE_ID"
-	envInstanceIDFile       = "MAGPIE_INSTANCE_ID_FILE"
-	envInstanceName         = "MAGPIE_INSTANCE_NAME"
-	envInstanceRegion       = "MAGPIE_INSTANCE_REGION"
-	envInstanceScope        = "MAGPIE_INSTANCE_SCOPE"
+	envInstanceID           = "MAGLANE_INSTANCE_ID"
+	envInstanceIDFile       = "MAGLANE_INSTANCE_ID_FILE"
+	envInstanceName         = "MAGLANE_INSTANCE_NAME"
+	envInstanceRegion       = "MAGLANE_INSTANCE_REGION"
+	envInstanceScope        = "MAGLANE_INSTANCE_SCOPE"
 	envBackendPort          = "BACKEND_PORT"
 	envBackendPortLegacy    = "backend-port"
 	envRotatingPortStart    = "ROTATING_PROXY_PORT_START"
@@ -41,7 +43,7 @@ var (
 
 func Get() string {
 	once.Do(func() {
-		resolved := strings.TrimSpace(os.Getenv(envInstanceID))
+		resolved := strings.TrimSpace(envvar.GetRenamed(envInstanceID))
 		if resolved == "" {
 			resolved = resolveFileBackedID()
 		}
@@ -106,7 +108,7 @@ func createIDFile(path string, id string) error {
 }
 
 func resolveConfiguredInstanceIDPath() string {
-	return strings.TrimSpace(os.Getenv(envInstanceIDFile))
+	return strings.TrimSpace(envvar.GetRenamed(envInstanceIDFile))
 }
 
 func generateUUID() string {
@@ -144,7 +146,7 @@ func generateStableFallbackID() string {
 }
 
 func fallbackSeed() string {
-	if scoped := strings.TrimSpace(os.Getenv(envInstanceScope)); scoped != "" {
+	if scoped := strings.TrimSpace(envvar.GetRenamed(envInstanceScope)); scoped != "" {
 		return "scope=" + scoped
 	}
 
@@ -154,8 +156,12 @@ func fallbackSeed() string {
 			parts = append(parts, label+"="+value)
 		}
 	}
-	appendEnvPart("instance_name", envInstanceName)
-	appendEnvPart("instance_region", envInstanceRegion)
+	if name := strings.TrimSpace(envvar.GetRenamed(envInstanceName)); name != "" {
+		parts = append(parts, "instance_name="+name)
+	}
+	if region := strings.TrimSpace(envvar.GetRenamed(envInstanceRegion)); region != "" {
+		parts = append(parts, "instance_region="+region)
+	}
 	appendEnvPart("pod_name", envPodName)
 	appendEnvPart("pod_uid", envPodUID)
 	appendEnvPart("hostname_env", envHostname)

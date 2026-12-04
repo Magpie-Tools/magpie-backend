@@ -13,7 +13,7 @@ type WorkspaceCapacity struct {
 }
 
 // WorkspaceAllowances reports monthly check and scrape allowances, metered
-// usage and the cadence Magpie derived from them. Values come from the most
+// usage and the cadence Maglane derived from them. Values come from the most
 // recent allowance snapshot and can lag usage by about a minute.
 type WorkspaceAllowances struct {
 	// Unlimited workspaces have no monthly limit; their monthly_* value is

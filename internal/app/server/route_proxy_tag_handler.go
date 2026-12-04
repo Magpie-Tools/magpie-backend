@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"strings"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/database"
-	"magpie/internal/domain"
+	"maglane/internal/api/dto"
+	"maglane/internal/database"
+	"maglane/internal/domain"
 
 	"github.com/charmbracelet/log"
 )

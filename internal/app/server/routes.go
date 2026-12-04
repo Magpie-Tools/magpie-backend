@@ -9,10 +9,10 @@ import (
 
 	"github.com/charmbracelet/log"
 
-	"magpie/internal/auth"
-	"magpie/internal/checkpace"
-	"magpie/internal/dashboard"
-	"magpie/internal/searxng"
+	"maglane/internal/auth"
+	"maglane/internal/checkpace"
+	"maglane/internal/dashboard"
+	"maglane/internal/searxng"
 )
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {
@@ -193,7 +193,7 @@ func OpenRoutes(ctx context.Context, port int, pace *checkpace.Pacer, views *das
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	log.Infof("Starting magpie backend on port :%d", port)
+	log.Infof("Starting maglane backend on port :%d", port)
 	serverErrCh := make(chan error, 1)
 	go func() {
 		err := server.ListenAndServe()

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 func TestReputationRefreshSurvivesNewEventsAndExpiredClaims(t *testing.T) {

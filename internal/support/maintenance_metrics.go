@@ -7,15 +7,15 @@ import (
 )
 
 var maintenanceLastSuccess = prometheus.NewGaugeVec(prometheus.GaugeOpts{
-	Name: "magpie_maintenance_last_success_timestamp_seconds", Help: "Unix timestamp of the last successful maintenance pass.",
+	Name: "maglane_maintenance_last_success_timestamp_seconds", Help: "Unix timestamp of the last successful maintenance pass.",
 }, []string{"job"})
 
 var maintenanceFailures = prometheus.NewCounterVec(prometheus.CounterOpts{
-	Name: "magpie_maintenance_failures_total", Help: "Failed maintenance passes.",
+	Name: "maglane_maintenance_failures_total", Help: "Failed maintenance passes.",
 }, []string{"job"})
 
 var leaderJobActive = prometheus.NewGaugeVec(prometheus.GaugeOpts{
-	Name: "magpie_leader_job_active", Help: "Whether this instance holds leadership for a background job.",
+	Name: "maglane_leader_job_active", Help: "Whether this instance holds leadership for a background job.",
 }, []string{"job"})
 
 func init() { prometheus.MustRegister(maintenanceLastSuccess, maintenanceFailures, leaderJobActive) }

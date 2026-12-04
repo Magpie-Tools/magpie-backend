@@ -12,12 +12,12 @@ import (
 	"strings"
 	"time"
 
-	"magpie/internal/account"
-	"magpie/internal/api/dto"
-	"magpie/internal/domain"
-	"magpie/internal/mail"
-	"magpie/internal/platform/pg"
-	"magpie/internal/support"
+	"maglane/internal/account"
+	"maglane/internal/api/dto"
+	"maglane/internal/domain"
+	"maglane/internal/mail"
+	"maglane/internal/platform/pg"
+	"maglane/internal/support"
 
 	"github.com/charmbracelet/log"
 	"gorm.io/gorm"
@@ -202,15 +202,15 @@ func hashPasswordResetToken(token string) string {
 }
 
 func renderPasswordResetEmail(cfg support.EmailConfig, resetURL string, expiresAt time.Time) (string, string) {
-	subject := "Reset your Magpie password"
+	subject := "Reset your Maglane password"
 	expiresText := expiresAt.UTC().Format(time.RFC1123)
 	body := renderBrandedAuthEmail(
 		cfg,
 		subject,
-		"Use the secure link in this email to choose a new Magpie password.",
+		"Use the secure link in this email to choose a new Maglane password.",
 		"Account security",
 		"Reset your password",
-		"We received a request to reset the password for your Magpie account.",
+		"We received a request to reset the password for your Maglane account.",
 		"Reset password",
 		resetURL,
 		fmt.Sprintf("This link expires at <strong>%s</strong>. If you did not request this, you can ignore this email.", escapeEmailHTML(expiresText)),
@@ -219,14 +219,14 @@ func renderPasswordResetEmail(cfg support.EmailConfig, resetURL string, expiresA
 }
 
 func renderPasswordResetConfirmationEmail(cfg support.EmailConfig) (string, string) {
-	subject := "Your Magpie password was changed"
+	subject := "Your Maglane password was changed"
 	body := renderBrandedAuthEmail(
 		cfg,
 		subject,
-		"The password for your Magpie account was changed.",
+		"The password for your Maglane account was changed.",
 		"Account security",
 		"Your password was changed",
-		"The password for your Magpie account has just been changed.",
+		"The password for your Maglane account has just been changed.",
 		"",
 		"",
 		"If you did not perform this action, reset your password again immediately and review your account access.",
@@ -237,7 +237,7 @@ func renderPasswordResetConfirmationEmail(cfg support.EmailConfig) (string, stri
 func renderBrandedAuthEmail(cfg support.EmailConfig, title, preheader, eyebrow, heading, intro, actionLabel, actionURL, detailHTML string) string {
 	brandName := emailSenderDisplayName(cfg)
 	if strings.TrimSpace(brandName) == "" {
-		brandName = "Magpie"
+		brandName = "Maglane"
 	}
 	escapedBrandName := escapeEmailHTML(brandName)
 	escapedTitle := escapeEmailHTML(title)

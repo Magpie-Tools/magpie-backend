@@ -50,7 +50,7 @@ sent.
 The limit is soft. Admission and charge are not one atomic step, and other
 instances' usage arrives with the next refresh, so a workspace can go past
 its allowance by at most one request per worker serving it on this instance,
-plus about one minute of other instances' checks. Magpie absorbs this
+plus about one minute of other instances' checks. Maglane absorbs this
 overshoot rather than coordinating instances on every request.
 
 The pacer flushes the counters every 10 seconds and immediately before each

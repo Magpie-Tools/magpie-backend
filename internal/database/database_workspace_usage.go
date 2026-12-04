@@ -7,9 +7,9 @@ import (
 	"sync"
 	"time"
 
-	"magpie/internal/checkpace"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
+	"maglane/internal/checkpace"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"

@@ -5,14 +5,14 @@ import (
 	"errors"
 	"time"
 
-	"magpie/internal/database"
-	"magpie/internal/support"
+	"maglane/internal/database"
+	"maglane/internal/support"
 
 	"github.com/charmbracelet/log"
 )
 
 const (
-	proxyTimelineRetentionLockKey = "magpie:leader:proxy_timeline_retention"
+	proxyTimelineRetentionLockKey = "maglane:leader:proxy_timeline_retention"
 
 	envProxyTimelineRetentionInterval     = "PROXY_TIMELINE_RETENTION_INTERVAL"
 	envProxyTimelineRetentionIntervalMins = "PROXY_TIMELINE_RETENTION_INTERVAL_MINUTES"

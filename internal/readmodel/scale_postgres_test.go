@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
-	"magpie/internal/evidence"
-	"magpie/internal/platform/pg"
-	"magpie/internal/platform/schema"
-	testdb "magpie/internal/testkit/db"
+	"maglane/internal/domain"
+	"maglane/internal/evidence"
+	"maglane/internal/platform/pg"
+	"maglane/internal/platform/schema"
+	testdb "maglane/internal/testkit/db"
 
 	"gorm.io/gorm"
 )
@@ -23,7 +23,7 @@ import (
 func TestReadModelProjectionScopesPopulatedEvidencePostgres(t *testing.T) {
 	db := setupReadModelPostgresTest(t)
 	routes := 10000
-	if value := os.Getenv("MAGPIE_TEST_READ_MODEL_ROUTES"); value != "" {
+	if value := os.Getenv("MAGLANE_TEST_READ_MODEL_ROUTES"); value != "" {
 		n, err := strconv.Atoi(value)
 		if err != nil || n < 1000 {
 			t.Fatal("invalid read-model route count", value)
@@ -31,7 +31,7 @@ func TestReadModelProjectionScopesPopulatedEvidencePostgres(t *testing.T) {
 		routes = n
 	}
 	batch := 32
-	if value := os.Getenv("MAGPIE_TEST_READ_MODEL_BATCH"); value != "" {
+	if value := os.Getenv("MAGLANE_TEST_READ_MODEL_BATCH"); value != "" {
 		n, err := strconv.Atoi(value)
 		if err != nil || n < 1 || n > min(routes-100, pg.DeleteChunkSize-1) {
 			t.Fatal("invalid read-model batch size", value)
@@ -128,7 +128,7 @@ VALUES (?,?,'unchanged.example',8080,'2000-01-01')`, []any{workspaces[0].ID, rou
 		}
 	}
 	t.Logf("fixture routes=%d shared_owners=8 original_foreign_keys_validated=%d", routes, len(foreignKeys))
-	if path := os.Getenv("MAGPIE_TEST_READ_MODEL_BASELINE_SQL"); path != "" {
+	if path := os.Getenv("MAGLANE_TEST_READ_MODEL_BASELINE_SQL"); path != "" {
 		baseline, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
@@ -254,7 +254,7 @@ VALUES (?,?,'unchanged.example',8080,'2000-01-01')`, []any{workspaces[0].ID, rou
 
 func writeReadModelEvidence(t *testing.T, name string, data []byte) {
 	t.Helper()
-	dir := os.Getenv("MAGPIE_TEST_READ_MODEL_EVIDENCE_DIR")
+	dir := os.Getenv("MAGLANE_TEST_READ_MODEL_EVIDENCE_DIR")
 	if dir == "" {
 		return
 	}

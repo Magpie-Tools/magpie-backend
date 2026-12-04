@@ -4,6 +4,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"maglane/internal/platform/envvar"
 )
 
 const envStrictSecretValidation = "STRICT_SECRET_VALIDATION"
@@ -11,7 +13,7 @@ const (
 	envAppEnvironment     = "APP_ENV"
 	envRuntimeEnvironment = "ENVIRONMENT"
 	envGoEnvironment      = "GO_ENV"
-	envMagpieEnvironment  = "MAGPIE_ENV"
+	envMaglaneEnvironment = "MAGLANE_ENV"
 )
 
 func StrictSecretValidationEnabled() bool {
@@ -35,12 +37,13 @@ func runtimeEnvironmentIndicatesProduction() bool {
 }
 
 func RuntimeEnvironmentIndicatesProduction() bool {
-	for _, key := range []string{envAppEnvironment, envRuntimeEnvironment, envGoEnvironment, envMagpieEnvironment} {
+	for _, key := range []string{envAppEnvironment, envRuntimeEnvironment, envGoEnvironment} {
 		value := strings.ToLower(strings.TrimSpace(os.Getenv(key)))
 		switch value {
 		case "prod", "production":
 			return true
 		}
 	}
-	return false
+	value := strings.ToLower(strings.TrimSpace(envvar.GetRenamed(envMaglaneEnvironment)))
+	return value == "prod" || value == "production"
 }

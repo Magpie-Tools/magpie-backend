@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"sort"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/checkerconfig"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
+	"maglane/internal/api/dto"
+	"maglane/internal/checkerconfig"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"

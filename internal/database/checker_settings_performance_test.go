@@ -3,7 +3,7 @@ package database
 import (
 	"context"
 	"fmt"
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 	"testing"
 	"time"
 )

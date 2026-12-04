@@ -9,7 +9,7 @@ import (
 
 	"github.com/charmbracelet/log"
 
-	"magpie/internal/database"
+	"maglane/internal/database"
 )
 
 const (

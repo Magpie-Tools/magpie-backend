@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 func TestEnqueueScrapeSitesOrRollback_EnqueueSuccess(t *testing.T) {

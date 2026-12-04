@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/platform/schema"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/platform/schema"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -23,9 +23,9 @@ import (
 // Opt in: the representative fixture restores eight million existing latest
 // rows before timing updates. Ordinary lock/correctness tests need only a DSN.
 func TestStatisticsTransactionCostPopulatedPostgres(t *testing.T) {
-	value := os.Getenv("MAGPIE_TEST_STATISTICS_LOCK_ROUTES")
+	value := os.Getenv("MAGLANE_TEST_STATISTICS_LOCK_ROUTES")
 	if value == "" {
-		t.Skip("MAGPIE_TEST_STATISTICS_LOCK_ROUTES is not set")
+		t.Skip("MAGLANE_TEST_STATISTICS_LOCK_ROUTES is not set")
 	}
 	routes, err := strconv.Atoi(value)
 	if err != nil || routes < 20_000 {
@@ -323,7 +323,7 @@ func (l *statisticsCostQueryLogger) Trace(_ context.Context, _ time.Time, fc fun
 
 func writeStatisticsOrderCostEvidence(t *testing.T, value any) {
 	t.Helper()
-	dir := os.Getenv("MAGPIE_TEST_STATISTICS_ORDER_EVIDENCE_DIR")
+	dir := os.Getenv("MAGLANE_TEST_STATISTICS_ORDER_EVIDENCE_DIR")
 	if dir == "" {
 		return
 	}

@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"magpie/internal/config"
-	"magpie/internal/database"
-	"magpie/internal/domain"
-	"magpie/internal/support"
+	"maglane/internal/config"
+	"maglane/internal/database"
+	"maglane/internal/domain"
+	"maglane/internal/support"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -170,7 +170,7 @@ func SeedDevelopmentData(ctx context.Context, db *gorm.DB, options DevelopmentSe
 		}
 		if len(plan.MissingAccounts) > 0 {
 			if err := support.ValidatePassword(options.Password); err != nil {
-				return fmt.Errorf("MAGPIE_DEV_PASSWORD is required for missing accounts: %w", err)
+				return fmt.Errorf("MAGLANE_DEV_PASSWORD is required for missing accounts: %w", err)
 			}
 			password, err := support.HashPassword(options.Password)
 			if err != nil {

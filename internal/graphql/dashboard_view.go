@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"magpie/internal/dashboard"
+	"maglane/internal/dashboard"
 
 	gql "github.com/graphql-go/graphql"
 )

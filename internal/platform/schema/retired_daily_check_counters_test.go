@@ -3,8 +3,8 @@ package schema_test
 import (
 	"testing"
 
-	"magpie/internal/platform/schema"
-	testdb "magpie/internal/testkit/db"
+	"maglane/internal/platform/schema"
+	testdb "maglane/internal/testkit/db"
 )
 
 func TestDropRetiredDailyCheckCountersPostgres(t *testing.T) {

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 func TestClearProxyString(t *testing.T) {

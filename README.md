@@ -1,6 +1,6 @@
-# Magpie Backend
+# Maglane Backend
 
-The Go backend for [Magpie](https://magpie.tools), a self-hosted proxy manager.
+The Go backend for [Maglane](https://maglane.io/), a self-hosted proxy manager.
 It provides the REST and GraphQL APIs, background jobs, proxy checking,
 scraping, reputation calculation, and rotating proxy listeners.
 
@@ -10,12 +10,15 @@ scraping, reputation calculation, and rotating proxy listeners.
 - PostgreSQL `17`
 - Redis `7`
 
-The complete local stack is maintained by the main Magpie distribution
+For an upgrade from Magpie, deploy every backend instance together. See
+[the Redis migration runbook](RUNBOOK.md#redis-namespace-upgrade).
+
+The complete local stack is maintained by the main Maglane distribution
 repository. For backend-only development, start PostgreSQL and Redis, configure
 the required environment variables, and run:
 
 ```bash
-go run ./cmd/magpie
+go run ./cmd/maglane
 ```
 
 The API listens on `http://localhost:5656` by default.
@@ -36,12 +39,12 @@ three test accounts:
 ```bash
 go run ./cmd/seed-dev-data --dry-run
 go run ./cmd/seed-dev-data --reset
-DEVELOPMENT_FIXTURES=true go run ./cmd/magpie
+DEVELOPMENT_FIXTURES=true go run ./cmd/maglane
 ```
 
 The default accounts are `username@gmx.at`, `username2@gmx.at`, and
 `username3@gmx.at`. Existing IDs, password hashes, and administrator roles are
-preserved. For a fresh database, migrate first and set `MAGPIE_DEV_PASSWORD` to
+preserved. For a fresh database, migrate first and set `MAGLANE_DEV_PASSWORD` to
 the password for the new accounts. Use `--accounts` to supply three other email
 addresses. A workspace shared with any unselected user blocks the reset.
 
@@ -61,7 +64,7 @@ fixtures. API-created rotators are saved without opening TCP or UDP listeners.
 Restart with fixture mode disabled to activate them. Production mode rejects
 both seeding and fixture startup.
 
-See the [local development guide](https://magpie.tools/docs/getting-started/local-development)
+See the [local development guide](https://maglane.io/docs/getting-started/local-development)
 for the reset workflow and account permissions.
 
 ## Database migrations
@@ -69,7 +72,7 @@ for the reset workflow and account permissions.
 Run migrations as a one-off command before starting a new production backend:
 
 ```bash
-go run ./cmd/magpie --migrate-only
+go run ./cmd/maglane --migrate-only
 ```
 
 `DB_AUTO_MIGRATE=false` now prevents every startup schema change. The migration
@@ -93,7 +96,7 @@ template on Linux with Docker and the frontend repository cloned alongside this
 one, run:
 
 ```bash
-MAGPIE_EXPORT_NGINX_IMAGE=nginx:alpine go test ./internal/app/server -run TestProxyExportThroughNginx -count=1 -v
+MAGLANE_EXPORT_NGINX_IMAGE=nginx:alpine go test ./internal/app/server -run TestProxyExportThroughNginx -count=1 -v
 ```
 
 This starts an isolated nginx container and a test backend, waits 31 seconds
@@ -104,11 +107,11 @@ disconnects. It removes the test container afterward.
 go test ./... -count=1
 go test -race ./... -count=1
 go vet ./...
-go build ./cmd/magpie
+go build ./cmd/maglane
 go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./...
 ```
 
-Set `MAGPIE_TEST_POSTGRES_DSN` to an isolated PostgreSQL test database to run
+Set `MAGLANE_TEST_POSTGRES_DSN` to an isolated PostgreSQL test database to run
 the storage and migration integration checks. CI supplies that database.
 The [Go 1.27.1 upgrade report](docs/performance/go-1.27.1.md) records validation
 and queue/checker benchmark results. The [Go 1.27.2 security update](docs/performance/go-1.27.2.md)
@@ -123,7 +126,7 @@ an HTTP/1 server header race reported by the CI vulnerability scan.
 Build the backend image from this repository root:
 
 ```bash
-docker build -t magpie-backend:dev .
+docker build -t maglane/backend:dev .
 ```
 
 After authenticating to the target registry, publish the default multi-platform
@@ -133,17 +136,17 @@ image with:
 ./scripts/push-docker-image.sh <tag>
 ```
 
-Set `MAGPIE_BACKEND_IMAGE` to publish under another image name,
+Set `MAGLANE_BACKEND_IMAGE` to publish under another image name,
 `DOCKER_PLATFORMS` to change target platforms, or `PUSH_LATEST=0` to avoid
 updating the `latest` tag.
 
 ## Related repositories
 
-- [Distribution and deployment](https://github.com/Magpie-Tools/magpie)
-- [Frontend](https://github.com/Magpie-Tools/magpie-frontend)
-- [Website](https://github.com/Magpie-Tools/magpie-website)
-- [Documentation](https://github.com/Magpie-Tools/magpie-docs)
+- [Distribution and deployment](https://github.com/maglane-io/maglane)
+- [Frontend](https://github.com/maglane-io/maglane-frontend)
+- [Website](https://github.com/maglane-io/maglane-website)
+- [Documentation](https://github.com/maglane-io/maglane-docs)
 
 ## License
 
-Magpie is distributed under the GNU Affero General Public License v3.0.
+Maglane is distributed under the GNU Affero General Public License v3.0.

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net/http"
 
-	"magpie/internal/searxng"
+	"maglane/internal/searxng"
 )
 
 type searxngRoutes struct {

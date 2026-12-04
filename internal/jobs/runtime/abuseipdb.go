@@ -6,16 +6,16 @@ import (
 	"strings"
 	"time"
 
-	"magpie/internal/abuseipdb"
-	"magpie/internal/config"
-	"magpie/internal/database"
-	"magpie/internal/support"
+	"maglane/internal/abuseipdb"
+	"maglane/internal/config"
+	"maglane/internal/database"
+	"maglane/internal/support"
 
 	"github.com/charmbracelet/log"
 )
 
 const (
-	abuseIPDBLockKey          = "magpie:leader:abuseipdb"
+	abuseIPDBLockKey          = "maglane:leader:abuseipdb"
 	abuseIPDBCheckTimeout     = 20 * time.Second
 	abuseIPDBDisabledInterval = time.Minute
 	abuseIPDBNoWorkInterval   = 15 * time.Minute

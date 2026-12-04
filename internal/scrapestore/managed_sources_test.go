@@ -8,7 +8,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 func managedByOf(t *testing.T, db *gorm.DB, workspaceID uint, siteID uint64) (string, bool) {

@@ -6,8 +6,8 @@ import (
 	"gorm.io/gorm"
 	"testing"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/domain"
+	"maglane/internal/api/dto"
+	"maglane/internal/domain"
 )
 
 // CheckerProfiles returns the checker settings of the evidence scenario: HTTP

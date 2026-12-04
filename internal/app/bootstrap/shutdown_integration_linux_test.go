@@ -15,7 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/redis/go-redis/v9"
-	"magpie/internal/config"
+	"maglane/internal/config"
 )
 
 // The overlaid main injects work, then sends SIGTERM to the real app.Run.
@@ -25,12 +25,12 @@ const shutdownProbeMain = `package main
 import (
  "fmt"
  "context"
- "magpie/internal/app"
- "magpie/internal/database"
- "magpie/internal/domain"
- jobs "magpie/internal/jobs/runtime"
- "magpie/internal/platform/pg"
- "magpie/internal/readmodel"
+ "maglane/internal/app"
+ "maglane/internal/database"
+ "maglane/internal/domain"
+ jobs "maglane/internal/jobs/runtime"
+ "maglane/internal/platform/pg"
+ "maglane/internal/readmodel"
  "net/http"
  "os"
  "syscall"
@@ -86,7 +86,7 @@ func TestApplicationSIGTERMDrainsReadModelsAfterReputation(t *testing.T) {
 
 func testApplicationSIGTERM(t *testing.T, drainReputation bool) {
 	t.Helper()
-	dsn, redisURL := os.Getenv("MAGPIE_TEST_POSTGRES_DSN"), os.Getenv("MAGPIE_TEST_REDIS_URL")
+	dsn, redisURL := os.Getenv("MAGLANE_TEST_POSTGRES_DSN"), os.Getenv("MAGLANE_TEST_REDIS_URL")
 	if dsn == "" || redisURL == "" {
 		t.Skip("set disposable PostgreSQL and Redis test services")
 	}
@@ -101,7 +101,7 @@ func testApplicationSIGTERM(t *testing.T, drainReputation bool) {
 	if err := os.WriteFile(mainFile, []byte(shutdownProbeMain), 0600); err != nil {
 		t.Fatal(err)
 	}
-	replacements := map[string]string{filepath.Join(root, "cmd/magpie/main.go"): mainFile}
+	replacements := map[string]string{filepath.Join(root, "cmd/maglane/main.go"): mainFile}
 	if drainReputation {
 		// Model a slow producer draining in-flight work. Let statistics and
 		// reputation commit and delete their recovery jobs before producers
@@ -135,11 +135,11 @@ func testApplicationSIGTERM(t *testing.T, drainReputation bool) {
 `
 		// The injected producer reads the shared pool handle, which setup.go
 		// itself does not import.
-		const coreImport = "\t\"magpie/internal/database\"\n"
+		const coreImport = "\t\"maglane/internal/database\"\n"
 		if strings.Count(string(setup), coreImport) != 1 {
 			t.Fatal("cannot locate the import block for shutdown fixture")
 		}
-		patched := strings.Replace(string(setup), coreImport, coreImport+"\t\"magpie/internal/platform/pg\"\n", 1)
+		patched := strings.Replace(string(setup), coreImport, coreImport+"\t\"maglane/internal/platform/pg\"\n", 1)
 		setupFile := filepath.Join(buildDir, "setup.go")
 		if err := os.WriteFile(setupFile, []byte(strings.Replace(patched, marker, marker+producer, 1)), 0600); err != nil {
 			t.Fatal(err)
@@ -152,7 +152,7 @@ func testApplicationSIGTERM(t *testing.T, drainReputation bool) {
 	}
 	binary := filepath.Join(buildDir, "shutdown-probe")
 	args := []string{"build", "-overlay", overlayFile, "-o", binary}
-	if reference := os.Getenv("MAGPIE_TEST_BACKEND_BINARY"); reference != "" {
+	if reference := os.Getenv("MAGLANE_TEST_BACKEND_BINARY"); reference != "" {
 		info, err := exec.Command("go", "version", "-m", reference).CombinedOutput()
 		if err != nil {
 			t.Fatalf("inspect reference binary: %v %s", err, info)
@@ -161,7 +161,7 @@ func testApplicationSIGTERM(t *testing.T, drainReputation bool) {
 			args = append(args, "-race")
 		}
 	}
-	build := exec.CommandContext(ctx, "go", append(args, "./cmd/magpie")...)
+	build := exec.CommandContext(ctx, "go", append(args, "./cmd/maglane")...)
 	build.Dir = root
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build probe: %v\n%s", err, output)
@@ -231,7 +231,7 @@ func testApplicationSIGTERM(t *testing.T, drainReputation bool) {
 				"REDIS_URL": fmt.Sprintf("redis://%s/14", options.Addr), "REDIS_MODE": "single", "REDIS_PASSWORD": options.Password,
 				"JWT_SECRET": "shutdown-probe-isolated-secret", "PROXY_ENCRYPTION_KEY": "shutdown-probe-isolated-key",
 				"STRICT_SECRET_VALIDATION": "false", "DEVELOPMENT_FIXTURES": "false", "EMAIL_ENABLED": "false",
-				"APP_ENV": "development", "ENVIRONMENT": "development", "GO_ENV": "development", "MAGPIE_ENV": "development",
+				"APP_ENV": "development", "ENVIRONMENT": "development", "GO_ENV": "development", "MAGLANE_ENV": "development",
 				"ALLOW_PUBLIC_OBSERVABILITY_ENDPOINTS": "true", "PROXY_STATISTICS_REDIS_STREAM_ENABLED": stream, "LOG_LEVEL": "info",
 			}
 			if drainReputation {

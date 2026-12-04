@@ -15,10 +15,10 @@ import (
 	"github.com/quic-go/quic-go"
 	"github.com/quic-go/quic-go/http3"
 
-	"magpie/internal/config"
-	"magpie/internal/database"
-	"magpie/internal/domain"
-	"magpie/internal/support"
+	"maglane/internal/config"
+	"maglane/internal/database"
+	"maglane/internal/domain"
+	"maglane/internal/support"
 )
 
 const (

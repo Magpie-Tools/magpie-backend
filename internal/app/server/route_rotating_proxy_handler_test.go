@@ -13,17 +13,17 @@ import (
 
 	"github.com/alicebob/miniredis/v2"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/database"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/rotatingproxy"
-	"magpie/internal/support"
-	workspaces "magpie/internal/workspace"
+	"maglane/internal/api/dto"
+	"maglane/internal/database"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/rotatingproxy"
+	"maglane/internal/support"
+	workspaces "maglane/internal/workspace"
 )
 
 func TestCreateRotatingProxyFixtureMode(t *testing.T) {
-	for _, key := range []string{"APP_ENV", "ENVIRONMENT", "GO_ENV", "MAGPIE_ENV"} {
+	for _, key := range []string{"APP_ENV", "ENVIRONMENT", "GO_ENV", "MAGLANE_ENV"} {
 		t.Setenv(key, "development")
 	}
 	for _, test := range []struct {

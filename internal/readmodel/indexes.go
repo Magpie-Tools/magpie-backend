@@ -8,11 +8,11 @@ import (
 	"sync"
 	"time"
 
-	"magpie/internal/domain"
-	"magpie/internal/evidence"
-	"magpie/internal/platform/pg"
-	"magpie/internal/platform/schema"
-	"magpie/internal/support"
+	"maglane/internal/domain"
+	"maglane/internal/evidence"
+	"maglane/internal/platform/pg"
+	"maglane/internal/platform/schema"
+	"maglane/internal/support"
 
 	"github.com/charmbracelet/log"
 	"gorm.io/gorm"

@@ -8,12 +8,12 @@ import (
 	"sync"
 	"time"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/checkerconfig"
-	"magpie/internal/checkpace"
-	"magpie/internal/config"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
+	"maglane/internal/api/dto"
+	"maglane/internal/checkerconfig"
+	"maglane/internal/checkpace"
+	"maglane/internal/config"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
 
 	"github.com/charmbracelet/log"
 	"gorm.io/gorm"

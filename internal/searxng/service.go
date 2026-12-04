@@ -11,16 +11,16 @@ import (
 	"github.com/charmbracelet/log"
 	"gorm.io/gorm"
 
-	"magpie/internal/config"
-	"magpie/internal/domain"
-	sitequeue "magpie/internal/jobs/queue/sites"
-	"magpie/internal/scrapestore"
-	"magpie/internal/support"
+	"maglane/internal/config"
+	"maglane/internal/domain"
+	sitequeue "maglane/internal/jobs/queue/sites"
+	"maglane/internal/scrapestore"
+	"maglane/internal/support"
 )
 
 const (
-	searxngLeaderLockKey     = "magpie:leader:searxng"
-	searxngRunLockKey        = "magpie:lock:searxng:run"
+	searxngLeaderLockKey     = "maglane:leader:searxng"
+	searxngRunLockKey        = "maglane:lock:searxng:run"
 	stateWriteTimeout        = 5 * time.Second
 	minScheduledRetryBackoff = time.Minute
 	maxLeaderPollSlice       = 5 * time.Minute

@@ -3,8 +3,8 @@ package testdb
 import (
 	"testing"
 
-	"magpie/internal/domain"
-	"magpie/internal/security"
+	"maglane/internal/domain"
+	"maglane/internal/security"
 )
 
 func TestOpenSQLiteMigratesEveryModelAndIsolatesTests(t *testing.T) {

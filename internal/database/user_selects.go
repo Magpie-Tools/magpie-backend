@@ -1,7 +1,7 @@
 package database
 
 import (
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 
 	"gorm.io/gorm"
 )

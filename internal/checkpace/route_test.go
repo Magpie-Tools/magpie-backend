@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 // every is a workspace on a fixed check interval without a monthly limit.

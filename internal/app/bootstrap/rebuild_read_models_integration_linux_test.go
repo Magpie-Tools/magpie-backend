@@ -25,9 +25,9 @@ const readModelRebuildCompleted = "Read-model rebuild completed; exiting"
 // Like the startup/shutdown subprocess fixtures, this runs the shipped entry
 // point against an isolated database. The supplied binary can be race-enabled.
 func TestApplicationRebuildReadModels(t *testing.T) {
-	dsn := os.Getenv("MAGPIE_TEST_POSTGRES_DSN")
+	dsn := os.Getenv("MAGLANE_TEST_POSTGRES_DSN")
 	if dsn == "" {
-		t.Skip("MAGPIE_TEST_POSTGRES_DSN enables the isolated CLI regression")
+		t.Skip("MAGLANE_TEST_POSTGRES_DSN enables the isolated CLI regression")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -267,10 +267,10 @@ func newReadModelRebuildFixture(t *testing.T, ctx context.Context, dsn string) *
 	if err != nil {
 		t.Fatal(err)
 	}
-	binary := os.Getenv("MAGPIE_TEST_BACKEND_BINARY")
+	binary := os.Getenv("MAGLANE_TEST_BACKEND_BINARY")
 	if binary == "" {
-		binary = filepath.Join(t.TempDir(), "magpie-rebuild-probe")
-		build := exec.CommandContext(ctx, "go", "build", "-o", binary, "./cmd/magpie")
+		binary = filepath.Join(t.TempDir(), "maglane-rebuild-probe")
+		build := exec.CommandContext(ctx, "go", "build", "-o", binary, "./cmd/maglane")
 		build.Dir = root
 		if output, err := build.CombinedOutput(); err != nil {
 			t.Fatalf("build rebuild CLI probe: %v\n%s", err, output)
@@ -312,7 +312,7 @@ func newReadModelRebuildFixture(t *testing.T, ctx context.Context, dsn string) *
 			"REDIS_URL":    "redis://" + redis.Addr().String(), "REDIS_MODE": "single", "REDIS_PASSWORD": "",
 			"JWT_SECRET": "", "JWT_TTL_MINUTES": "invalid", "PROXY_ENCRYPTION_KEY": "rebuild-cli-isolated-stable-encryption-key-0123456789",
 			"STRICT_SECRET_VALIDATION": "false", "DEVELOPMENT_FIXTURES": "true", "EMAIL_ENABLED": "true",
-			"APP_ENV": "development", "ENVIRONMENT": "development", "GO_ENV": "development", "MAGPIE_ENV": "development", "LOG_LEVEL": "info",
+			"APP_ENV": "development", "ENVIRONMENT": "development", "GO_ENV": "development", "MAGLANE_ENV": "development", "LOG_LEVEL": "info",
 		}}
 	output, err := fixture.command(t, nil, "--migrate-only").CombinedOutput()
 	if err != nil || !strings.Contains(string(output), "Database migration completed; exiting") {

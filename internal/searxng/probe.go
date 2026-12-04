@@ -16,12 +16,12 @@ import (
 	"github.com/charmbracelet/log"
 	"github.com/temoto/robotstxt"
 
-	"magpie/internal/config"
-	"magpie/internal/support"
+	"maglane/internal/config"
+	"maglane/internal/support"
 )
 
 const (
-	probeUserAgent          = "magpie-scraper/1.0"
+	probeUserAgent          = "maglane-scraper/1.0"
 	defaultProbeTimeout     = 10 * time.Second
 	maxProbeTimeout         = 15 * time.Second
 	maxProbeBodyBytes       = 512 << 10 // 512 KiB prefix is enough for raw lists and HTML tables
@@ -44,7 +44,7 @@ type ProbeRequest struct {
 }
 
 // ProbeResult describes whether a candidate URL actually serves valid public
-// proxies that Magpie's scraper can extract.
+// proxies that Maglane's scraper can extract.
 type ProbeResult struct {
 	Accepted     bool
 	ProxyCount   int
@@ -70,7 +70,7 @@ type probeRobotsEntry struct {
 
 // HTTPProber fetches a candidate URL over strict-public HTTP (ignoring
 // ALLOW_PRIVATE_NETWORK_EGRESS), enforces the website blacklist and optional
-// robots.txt check, and verifies that Magpie's proxy parser extracts enough
+// robots.txt check, and verifies that Maglane's proxy parser extracts enough
 // distinct public IPv4 proxies before the URL is subscribed.
 type HTTPProber struct {
 	httpClient   *http.Client
@@ -374,7 +374,7 @@ func isDisallowedProbeContentType(rawHeader string) bool {
 }
 
 // countValidPublicProxies extracts IPv4 proxies using the same parser and
-// public-only IP filter as Magpie's scraper. It fast-paths literal ip:port
+// public-only IP filter as Maglane's scraper. It fast-paths literal ip:port
 // lists so large raw files confirm in microseconds without HTML DOM parsing,
 // and falls back to support.GetProxiesOfHTML for HTML tables and split tokens.
 func countValidPublicProxies(rawBody string, targetUniqueIPs int) (proxyCount int, uniqueIPs int) {

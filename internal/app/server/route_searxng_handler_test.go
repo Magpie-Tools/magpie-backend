@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/auth"
-	"magpie/internal/config"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/searxng"
+	"maglane/internal/auth"
+	"maglane/internal/config"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/searxng"
 )
 
 func setupSearXNGServerTest(t *testing.T) (adminWS domain.Workspace, userWS domain.Workspace, svc *searxng.Service) {

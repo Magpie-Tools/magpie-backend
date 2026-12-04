@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/database"
-	"magpie/internal/domain"
+	"maglane/internal/database"
+	"maglane/internal/domain"
 
 	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"

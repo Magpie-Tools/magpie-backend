@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 func TestFailureResetOnlyUpdatesNonzeroStreaks(t *testing.T) {

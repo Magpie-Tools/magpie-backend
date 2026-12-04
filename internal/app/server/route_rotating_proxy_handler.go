@@ -11,12 +11,12 @@ import (
 
 	"github.com/charmbracelet/log"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/config"
-	"magpie/internal/database"
-	"magpie/internal/jobs/runtime"
-	"magpie/internal/rotatingproxy"
-	"magpie/internal/support"
+	"maglane/internal/api/dto"
+	"maglane/internal/config"
+	"maglane/internal/database"
+	"maglane/internal/jobs/runtime"
+	"maglane/internal/rotatingproxy"
+	"maglane/internal/support"
 )
 
 func listRotatingProxies(w http.ResponseWriter, r *http.Request) {

@@ -5,10 +5,10 @@ import (
 	"errors"
 	"sync"
 
-	"magpie/internal/database"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/readmodel"
+	"maglane/internal/database"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/readmodel"
 
 	"golang.org/x/sync/errgroup"
 	"gorm.io/gorm"

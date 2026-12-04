@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 func waitAlertWorkerEvent[T any](t *testing.T, ctx context.Context, events <-chan T) T {

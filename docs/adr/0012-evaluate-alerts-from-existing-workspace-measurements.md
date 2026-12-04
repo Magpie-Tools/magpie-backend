@@ -38,10 +38,10 @@ Measured on 2026-10-10 with PostgreSQL 17 restricted to two CPUs, `GOMAXPROCS=2`
 The destination variant also verified exactly 400,000 durable notification records. This workload validates rule processing and transition throughput; proxy history volume, projection size, notification fanout, and concurrent database load still determine a deployment's capacity. Run the same regression against a disposable database on the target hardware, then measure representative production data. No change to the one-minute interval or 90-second observation-gap reset is needed.
 
 ```sh
-MAGPIE_TEST_ALERT_SCALE=1 \
-MAGPIE_TEST_ALERT_SCALE_DESTINATIONS=1 \
-MAGPIE_TEST_POSTGRES_DSN='host=127.0.0.1 port=5432 user=alerts_test password=... dbname=alerts_test sslmode=disable' \
+MAGLANE_TEST_ALERT_SCALE=1 \
+MAGLANE_TEST_ALERT_SCALE_DESTINATIONS=1 \
+MAGLANE_TEST_POSTGRES_DSN='host=127.0.0.1 port=5432 user=alerts_test password=... dbname=alerts_test sslmode=disable' \
 GOMAXPROCS=2 go test ./internal/alerts -run '^TestAlertsScaleCadencePostgres$' -count=1 -v
 ```
 
-Without `MAGPIE_TEST_ALERT_SCALE_DESTINATIONS=1`, the test reproduces the zero-destination workload. Normal test runs skip this scale regression. PostgreSQL tests also cover the full per-workspace fanout of 100 rules and ten enabled destinations, constant batch statement counts, outbox rollback, and current/legacy route-count equivalence.
+Without `MAGLANE_TEST_ALERT_SCALE_DESTINATIONS=1`, the test reproduces the zero-destination workload. Normal test runs skip this scale regression. PostgreSQL tests also cover the full per-workspace fanout of 100 rules and ten enabled destinations, constant batch statement counts, outbox rollback, and current/legacy route-count equivalence.

@@ -1,6 +1,6 @@
 # Use account-bound workspace invitations
 
-Magpie represents a workspace invitation as a time-limited offer attached to an existing user account. The invitation is owned by the workspace, identifies the recipient by user ID, and grants no access until that authenticated account accepts it. It does not contain a secret or bearer token. Email is an optional notification through the durable outbox and links only to the signed-in `/invitations` inbox.
+Maglane represents a workspace invitation as a time-limited offer attached to an existing user account. The invitation is owned by the workspace, identifies the recipient by user ID, and grants no access until that authenticated account accepts it. It does not contain a secret or bearer token. Email is an optional notification through the durable outbox and links only to the signed-in `/invitations` inbox.
 
 ## Considered options
 
@@ -8,7 +8,7 @@ We rejected immediate membership creation because it grants access without recip
 
 ## Decision
 
-Only existing Magpie accounts can be invited. One pending row may exist for a workspace and recipient account. Owners can offer admin, operator, or viewer access and billing administration; admins are limited to operator or viewer without billing access. The row retains an inviter email snapshot and a nullable inviter foreign key so it remains manageable if the inviter leaves.
+Only existing Maglane accounts can be invited. One pending row may exist for a workspace and recipient account. Owners can offer admin, operator, or viewer access and billing administration; admins are limited to operator or viewer without billing access. The row retains an inviter email snapshot and a nullable inviter foreign key so it remains manageable if the inviter leaves.
 
 Acceptance creates membership and deletes the invitation in one database transaction without changing the recipient's default workspace. Decline and revoke delete the row. A leader-coordinated hourly job deletes expired rows. The default lifetime is seven days and is self-host configurable, but editing access never renews the expiry.
 
@@ -16,4 +16,4 @@ When SMTP is configured, creation queues an invitation email and an actual role 
 
 ## Consequences
 
-Pending access is discoverable in the product even without email, and a forwarded email cannot be used by another account. The design gives up pre-registration invitations and historical invitation reporting. If Magpie later needs external onboarding or compliance audit logs, those must be introduced as separate concepts rather than weakening the account-bound offer or treating the transient invitation table as an audit record.
+Pending access is discoverable in the product even without email, and a forwarded email cannot be used by another account. The design gives up pre-registration invitations and historical invitation reporting. If Maglane later needs external onboarding or compliance audit logs, those must be introduced as separate concepts rather than weakening the account-bound offer or treating the transient invitation table as an audit record.

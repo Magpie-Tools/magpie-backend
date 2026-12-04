@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/database"
-	"magpie/internal/platform/pg"
-	"magpie/internal/platform/schema"
-	testdb "magpie/internal/testkit/db"
+	"maglane/internal/database"
+	"maglane/internal/platform/pg"
+	"maglane/internal/platform/schema"
+	testdb "maglane/internal/testkit/db"
 
 	"gorm.io/gorm"
 )
@@ -23,7 +23,7 @@ import (
 func TestRecentChecksEvidenceLookupsAreBoundedPostgres(t *testing.T) {
 	db := setupProxyIngestionPostgresTest(t)
 	routes := 20000
-	if value := os.Getenv("MAGPIE_TEST_CHECKER_SCALE_ROUTES"); value != "" {
+	if value := os.Getenv("MAGLANE_TEST_CHECKER_SCALE_ROUTES"); value != "" {
 		n, err := strconv.Atoi(value)
 		if err != nil || n < 2 {
 			t.Fatal("invalid scale size", value)

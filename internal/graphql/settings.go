@@ -4,12 +4,12 @@ import (
 	"context"
 	"fmt"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/domain"
-	"magpie/internal/judgestore"
-	"magpie/internal/scrapestore"
-	workspacesettings "magpie/internal/settings"
-	workspaces "magpie/internal/workspace"
+	"maglane/internal/api/dto"
+	"maglane/internal/domain"
+	"maglane/internal/judgestore"
+	"maglane/internal/scrapestore"
+	workspacesettings "maglane/internal/settings"
+	workspaces "maglane/internal/workspace"
 
 	gql "github.com/graphql-go/graphql"
 )

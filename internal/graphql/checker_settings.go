@@ -3,8 +3,8 @@ package graphql
 import (
 	"fmt"
 	gql "github.com/graphql-go/graphql"
-	"magpie/internal/api/dto"
-	"magpie/internal/domain"
+	"maglane/internal/api/dto"
+	"maglane/internal/domain"
 	"strconv"
 )
 

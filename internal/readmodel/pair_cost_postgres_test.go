@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/platform/schema"
-	testdb "magpie/internal/testkit/db"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/platform/schema"
+	testdb "maglane/internal/testkit/db"
 
 	"gorm.io/gorm"
 )
@@ -22,9 +22,9 @@ import (
 // projection and latest rows, every physical route has reputation, and all 23
 // production projection indexes exist before the measured writes.
 func TestReadModelPairCostPopulatedPostgres(t *testing.T) {
-	value := os.Getenv("MAGPIE_TEST_READ_MODEL_PAIR_ROUTES")
+	value := os.Getenv("MAGLANE_TEST_READ_MODEL_PAIR_ROUTES")
 	if value == "" {
-		t.Skip("MAGPIE_TEST_READ_MODEL_PAIR_ROUTES is not set")
+		t.Skip("MAGLANE_TEST_READ_MODEL_PAIR_ROUTES is not set")
 	}
 	routes, err := strconv.Atoi(value)
 	if err != nil || routes < 10000 {
@@ -128,7 +128,7 @@ SELECT ?,n,'192.0.2.1','192.0.2.1',3128,'active',FALSE,FALSE,'2026-09-01'::times
 	}
 	discoveryMS := float64(time.Since(discoveryStart).Microseconds()) / 1000
 	var baseline map[string]any
-	if path := os.Getenv("MAGPIE_TEST_READ_MODEL_PAIR_OLD_SQL"); path != "" {
+	if path := os.Getenv("MAGLANE_TEST_READ_MODEL_PAIR_OLD_SQL"); path != "" {
 		sql, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)

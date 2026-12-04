@@ -6,11 +6,11 @@ import (
 	"strings"
 	"time"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/checkerconfig"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/readmodel"
+	"maglane/internal/api/dto"
+	"maglane/internal/checkerconfig"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/readmodel"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"

@@ -9,7 +9,7 @@ import (
 	"reflect"
 	"testing"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -151,7 +151,7 @@ func TestDashboardInventorySummarySharedScanPostgres(t *testing.T) {
 	if scans != 1 {
 		t.Fatal("summary scanned its base projection more than once", scans)
 	}
-	if directory := os.Getenv("MAGPIE_TEST_DASHBOARD_INVENTORY_EVIDENCE_DIR"); directory != "" {
+	if directory := os.Getenv("MAGLANE_TEST_DASHBOARD_INVENTORY_EVIDENCE_DIR"); directory != "" {
 		if err := os.MkdirAll(directory, 0o700); err != nil {
 			t.Fatal(err)
 		}

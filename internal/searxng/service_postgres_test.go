@@ -10,11 +10,11 @@ import (
 	"github.com/alicebob/miniredis/v2"
 	"github.com/redis/go-redis/v9"
 
-	"magpie/internal/config"
-	"magpie/internal/domain"
-	sitequeue "magpie/internal/jobs/queue/sites"
-	"magpie/internal/platform/pg"
-	testdb "magpie/internal/testkit/db"
+	"maglane/internal/config"
+	"maglane/internal/domain"
+	sitequeue "maglane/internal/jobs/queue/sites"
+	"maglane/internal/platform/pg"
+	testdb "maglane/internal/testkit/db"
 )
 
 func TestServiceEndToEndPostgresAndRedisQueue(t *testing.T) {

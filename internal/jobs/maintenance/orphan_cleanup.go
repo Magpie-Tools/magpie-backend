@@ -7,9 +7,9 @@ import (
 
 	"github.com/charmbracelet/log"
 
-	"magpie/internal/database"
-	"magpie/internal/scrapestore"
-	"magpie/internal/support"
+	"maglane/internal/database"
+	"maglane/internal/scrapestore"
+	"maglane/internal/support"
 )
 
 const (
@@ -21,7 +21,7 @@ const (
 	defaultCleanupMinutes = 60
 	defaultCleanupBudget  = 45 * time.Second
 	defaultCleanupRetry   = time.Minute
-	orphanCleanupLockKey  = "magpie:leader:orphan_cleanup"
+	orphanCleanupLockKey  = "maglane:leader:orphan_cleanup"
 )
 
 // CleanupStep is a deletion another package owns that each orphan cleanup

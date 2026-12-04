@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	testdb "magpie/internal/testkit/db"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	testdb "maglane/internal/testkit/db"
 	"os"
 	"path/filepath"
 	"testing"
@@ -174,7 +174,7 @@ func visitProxyReadPlan(node map[string]any, visit func(map[string]any)) {
 
 func writeProxyReadEvidence(t testing.TB, name string, data []byte) {
 	t.Helper()
-	dir := os.Getenv("MAGPIE_TEST_PROXY_READ_EVIDENCE_DIR")
+	dir := os.Getenv("MAGLANE_TEST_PROXY_READ_EVIDENCE_DIR")
 	if dir == "" {
 		return
 	}

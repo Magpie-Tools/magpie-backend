@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"github.com/go-rod/rod/lib/proto"
 	"github.com/go-rod/stealth"
-	"magpie/internal/config"
-	"magpie/internal/domain"
-	"magpie/internal/support"
+	"maglane/internal/config"
+	"maglane/internal/domain"
+	"maglane/internal/support"
 	"math"
 	"net/http"
 	"strconv"
@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	scraperUserAgent               = "magpie-scraper/1.0"
+	scraperUserAgent               = "maglane-scraper/1.0"
 	envScraperFallbackMaxBodyBytes = "SCRAPER_FALLBACK_MAX_RESPONSE_BODY_BYTES"
 	envScraperCapturedMaxBodyBytes = "SCRAPER_CAPTURED_MAX_RESPONSE_BODY_BYTES"
 	defaultScraperFallbackMaxBody  = 8 << 20

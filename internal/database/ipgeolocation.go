@@ -6,11 +6,11 @@ import (
 	"errors"
 	"time"
 
-	"magpie/internal/config"
-	"magpie/internal/domain"
-	"magpie/internal/ipgeolocation"
-	"magpie/internal/platform/pg"
-	"magpie/internal/readmodel"
+	"maglane/internal/config"
+	"maglane/internal/domain"
+	"maglane/internal/ipgeolocation"
+	"maglane/internal/platform/pg"
+	"maglane/internal/readmodel"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"

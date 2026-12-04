@@ -2,7 +2,7 @@ package scraper
 
 import (
 	"errors"
-	"magpie/internal/support"
+	"maglane/internal/support"
 	"testing"
 	"time"
 )

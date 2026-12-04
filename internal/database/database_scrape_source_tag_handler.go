@@ -1,8 +1,8 @@
 package database
 
 import (
-	"magpie/internal/api/dto"
-	"magpie/internal/platform/pg"
+	"maglane/internal/api/dto"
+	"maglane/internal/platform/pg"
 )
 
 func GetScrapeSourceTags(workspaceID uint, siteID uint64) ([]dto.ProxyTag, error) {

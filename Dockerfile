@@ -12,7 +12,7 @@ COPY . .
 
 ENV CGO_ENABLED=0
 RUN GOOS="${TARGETOS}" GOARCH="${TARGETARCH:-$(go env GOARCH)}" \
-  go build -ldflags "-X 'magpie/internal/app/version.buildVersion=${BUILD_VERSION}' -X 'magpie/internal/app/version.builtAt=${BUILD_TIME}'" -o server ./cmd/magpie
+  go build -ldflags "-X 'maglane/internal/app/version.buildVersion=${BUILD_VERSION}' -X 'maglane/internal/app/version.builtAt=${BUILD_TIME}'" -o maglane ./cmd/maglane
 
 ############ Stage 2 – grab Chromium’s shared libraries ############
 FROM debian:bookworm-slim AS chromium-deps
@@ -40,11 +40,11 @@ COPY --from=chromium-deps /usr/share/fonts /usr/share/fonts
 COPY --from=chromium-deps /usr/share/chromium /usr/share/chromium
 
 WORKDIR /app
-COPY --from=backend-build /backend/server .
+COPY --from=backend-build /backend/maglane .
 COPY --from=chromium-deps --chown=65532:65532 /runtime-data /app/data
 COPY --from=chromium-deps --chown=65532:65532 /runtime-browser-cache /home/nonroot/.cache/rod
 
 USER 65532:65532
 
 EXPOSE 5656
-ENTRYPOINT ["./server"]
+ENTRYPOINT ["./maglane"]

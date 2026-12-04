@@ -13,12 +13,12 @@ import (
 	"github.com/charmbracelet/log"
 	"github.com/redis/go-redis/v9"
 
-	"magpie/internal/support"
+	"maglane/internal/support"
 )
 
 const (
-	geoLiteRedisKeyPrefix = "magpie:geolite:file:"
-	geoLiteRedisChannel   = "magpie:geolite:updates"
+	geoLiteRedisKeyPrefix = "maglane:geolite:file:"
+	geoLiteRedisChannel   = "maglane:geolite:updates"
 	geoLiteRedisOpTimeout = 30 * time.Second
 )
 

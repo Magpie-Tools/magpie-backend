@@ -11,9 +11,9 @@ import (
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
-	"magpie/internal/api/dto"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
+	"maglane/internal/api/dto"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
 )
 
 type alertSQLCounter struct {

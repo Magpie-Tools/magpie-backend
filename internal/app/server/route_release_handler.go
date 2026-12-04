@@ -5,8 +5,8 @@ import (
 
 	"github.com/charmbracelet/log"
 
-	"magpie/internal/app/releases"
-	"magpie/internal/app/version"
+	"maglane/internal/app/releases"
+	"maglane/internal/app/version"
 )
 
 func getReleases(w http.ResponseWriter, r *http.Request) {

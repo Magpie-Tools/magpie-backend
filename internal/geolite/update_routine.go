@@ -9,12 +9,12 @@ import (
 
 	"github.com/charmbracelet/log"
 
-	"magpie/internal/config"
-	"magpie/internal/support"
+	"maglane/internal/config"
+	"maglane/internal/support"
 )
 
 const (
-	geoLiteUpdateLockKey       = "magpie:leader:geolite_update"
+	geoLiteUpdateLockKey       = "maglane:leader:geolite_update"
 	geoLiteUpdateFallbackEvery = 24 * time.Hour
 )
 

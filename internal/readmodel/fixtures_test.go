@@ -3,9 +3,9 @@ package readmodel
 import (
 	"testing"
 
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	testdb "magpie/internal/testkit/db"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	testdb "maglane/internal/testkit/db"
 
 	"gorm.io/gorm"
 )

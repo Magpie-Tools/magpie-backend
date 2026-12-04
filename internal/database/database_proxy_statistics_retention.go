@@ -8,7 +8,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"magpie/internal/platform/pg"
+	"maglane/internal/platform/pg"
 )
 
 func DeleteOldProxyStatistics(ctx context.Context, olderThan time.Time, limit int) (int64, error) {

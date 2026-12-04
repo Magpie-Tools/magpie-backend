@@ -18,15 +18,15 @@ import (
 	"github.com/charmbracelet/log"
 	"golang.org/x/sync/singleflight"
 
-	"magpie/internal/config"
-	"magpie/internal/domain"
-	proxyqueue "magpie/internal/jobs/queue/proxy"
-	"magpie/internal/support"
+	"maglane/internal/config"
+	"maglane/internal/domain"
+	proxyqueue "maglane/internal/jobs/queue/proxy"
+	"maglane/internal/support"
 )
 
 const (
 	maxResponseBytes       = 10 << 20 // 10 MiB safety cap
-	refreshLockKey         = "magpie:leader:blacklist_refresh"
+	refreshLockKey         = "maglane:leader:blacklist_refresh"
 	defaultRefreshInterval = 6 * time.Hour
 )
 
@@ -452,7 +452,7 @@ func fetchBlacklist(ctx context.Context, source string) ([]string, []domain.Blac
 	if err != nil {
 		return nil, nil, fmt.Errorf("build request: %w", err)
 	}
-	req.Header.Set("User-Agent", "magpie-blacklist-fetcher/1.0")
+	req.Header.Set("User-Agent", "maglane-blacklist-fetcher/1.0")
 	req.Header.Set("Accept", "text/plain, */*;q=0.9")
 
 	resp, err := httpClient.Do(req)

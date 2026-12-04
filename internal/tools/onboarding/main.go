@@ -25,7 +25,7 @@ import (
 	"strings"
 )
 
-const modulePath = "magpie"
+const modulePath = "maglane"
 
 type declaration struct {
 	pkg      *pkgInfo

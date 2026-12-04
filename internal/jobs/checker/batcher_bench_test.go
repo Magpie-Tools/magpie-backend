@@ -7,10 +7,10 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"magpie/internal/checkpace"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/security"
+	"maglane/internal/checkpace"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/security"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"

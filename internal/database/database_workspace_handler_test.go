@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
-	workspaces "magpie/internal/workspace"
+	"maglane/internal/domain"
+	workspaces "maglane/internal/workspace"
 
 	"gorm.io/gorm"
 )

@@ -7,12 +7,12 @@ import (
 	"strings"
 	"time"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/auth"
-	"magpie/internal/domain"
-	"magpie/internal/mail"
-	"magpie/internal/support"
-	"magpie/internal/workspace"
+	"maglane/internal/api/dto"
+	"maglane/internal/auth"
+	"maglane/internal/domain"
+	"maglane/internal/mail"
+	"maglane/internal/support"
+	"maglane/internal/workspace"
 
 	"github.com/charmbracelet/log"
 )
@@ -287,13 +287,13 @@ func renderWorkspaceInvitationEmail(
 	invitationURL string,
 	changed bool,
 ) (string, string) {
-	subject := "You were invited to a Magpie workspace"
+	subject := "You were invited to a Maglane workspace"
 	preheader := fmt.Sprintf("%s invited you to join %s.", invitation.InviterEmail, invitation.WorkspaceName)
 	heading := fmt.Sprintf("Join %s", invitation.WorkspaceName)
-	intro := fmt.Sprintf("%s invited your Magpie account to this workspace.", invitation.InviterEmail)
+	intro := fmt.Sprintf("%s invited your Maglane account to this workspace.", invitation.InviterEmail)
 	eyebrow := "Workspace invitation"
 	if changed {
-		subject = "Your Magpie workspace invitation changed"
+		subject = "Your Maglane workspace invitation changed"
 		preheader = fmt.Sprintf("Your invitation to %s was updated.", invitation.WorkspaceName)
 		heading = "Your invitation changed"
 		intro = fmt.Sprintf("The invitation for your account to join %s was updated.", invitation.WorkspaceName)
@@ -328,7 +328,7 @@ func renderWorkspaceInvitationEmail(
 func writeWorkspaceInvitationError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, workspace.ErrWorkspaceInviteeNotFound):
-		writeError(w, "No Magpie account exists for that email address", http.StatusNotFound)
+		writeError(w, "No Maglane account exists for that email address", http.StatusNotFound)
 	case errors.Is(err, workspace.ErrWorkspaceInvitationNotFound):
 		writeError(w, "Workspace invitation not found", http.StatusNotFound)
 	case errors.Is(err, workspace.ErrWorkspaceInvitationExpired):

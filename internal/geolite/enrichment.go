@@ -18,11 +18,11 @@ import (
 	"github.com/charmbracelet/log"
 	"github.com/oschwald/geoip2-golang"
 
-	"magpie/internal/config"
-	"magpie/internal/database"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/support"
+	"maglane/internal/config"
+	"maglane/internal/database"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/support"
 )
 
 //go:embed GeoLite2-ASN.mmdb

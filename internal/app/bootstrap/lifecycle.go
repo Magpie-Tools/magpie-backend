@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"sync"
 
-	"magpie/internal/checkpace"
-	"magpie/internal/dashboard"
-	"magpie/internal/searxng"
+	"maglane/internal/checkpace"
+	"maglane/internal/dashboard"
+	"maglane/internal/searxng"
 )
 
 type routineGroup struct {

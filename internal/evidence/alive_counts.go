@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"gorm.io/gorm"
 
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
 )
 
 func AliveProxyCountByWorkspace(tx *gorm.DB, workspaceIDs []uint) (map[uint]int64, error) {

@@ -70,10 +70,16 @@ func GetRedisClientContext(ctx context.Context) (*redis.Client, error) {
 		return nil, redisLastErr
 	}
 
-	if err := client.Ping(ctx).Err(); err != nil {
+	// Publish the client only after the migration, including when Redis
+	// initially failed at startup and a background routine connects later.
+	err = client.Ping(ctx).Err()
+	if err == nil {
+		err = migrateRedisNamespace(ctx, client)
+	}
+	if err != nil {
 		_ = client.Close()
-		redisLastErr = fmt.Errorf("failed to connect to Redis: %w", err)
-		redisRetryAfter = now.Add(redisConnectRetryBackoff())
+		redisLastErr = fmt.Errorf("failed to initialize Redis: %w", err)
+		redisRetryAfter = redisNow().Add(redisConnectRetryBackoff())
 		return nil, redisLastErr
 	}
 
@@ -151,7 +157,7 @@ func buildRedisClientFromEnv() (*redis.Client, error) {
 		}
 		return redis.NewClient(opt), nil
 	case redisModeSentinel:
-		masterName := strings.TrimSpace(GetEnv(envRedisMasterName, ""))
+		masterName := strings.TrimSpace(GetEnv(envRedisMasterName, "maglane-master"))
 		if masterName == "" {
 			return nil, fmt.Errorf("missing %s for sentinel mode", envRedisMasterName)
 		}

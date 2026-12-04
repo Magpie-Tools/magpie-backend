@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"magpie/internal/platform/pg"
+	"maglane/internal/platform/pg"
 )
 
 // Retain every modern pointer while its workspace projection is pending.

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 
 	"github.com/redis/go-redis/v9"
 )
@@ -215,8 +215,8 @@ func TestResolveStatisticsIngestWorkers_ClampsToRange(t *testing.T) {
 
 func TestResolveProxyStatisticStreamConfig_DefaultsAndValidation(t *testing.T) {
 	t.Setenv(envProxyStatisticsRedisStreamEnabled, "")
-	t.Setenv(envProxyStatisticsRedisStreamKey, "")
-	t.Setenv(envProxyStatisticsRedisStreamGroup, "")
+	t.Setenv("PROXY_STATISTICS_REDIS_STREAM_KEY", "")
+	t.Setenv("PROXY_STATISTICS_REDIS_STREAM_GROUP", "")
 	t.Setenv(envProxyStatisticsRedisStreamMaxLen, "0")
 	t.Setenv(envProxyStatisticsRedisStreamOverloadPolicy, "invalid")
 	t.Setenv(envProxyStatisticsWorkspaceOverloadPolicies, "1=drop_new,2=block,bad=drop_new")
@@ -225,11 +225,11 @@ func TestResolveProxyStatisticStreamConfig_DefaultsAndValidation(t *testing.T) {
 	if !cfg.enabled {
 		t.Fatal("expected stream ingest enabled by default")
 	}
-	if cfg.streamKey != defaultProxyStatisticsRedisStreamKey {
-		t.Fatalf("stream key = %q, want %q", cfg.streamKey, defaultProxyStatisticsRedisStreamKey)
+	if cfg.streamKey != "maglane:proxy_statistics:stream" {
+		t.Fatalf("stream key = %q, want %q", cfg.streamKey, "maglane:proxy_statistics:stream")
 	}
-	if cfg.groupName != defaultProxyStatisticsRedisStreamGroup {
-		t.Fatalf("group = %q, want %q", cfg.groupName, defaultProxyStatisticsRedisStreamGroup)
+	if cfg.groupName != "maglane:proxy_statistics:consumers" {
+		t.Fatalf("group = %q, want %q", cfg.groupName, "maglane:proxy_statistics:consumers")
 	}
 	if cfg.maxLen != defaultProxyStatisticsRedisStreamMaxLen {
 		t.Fatalf("max len = %d, want %d", cfg.maxLen, defaultProxyStatisticsRedisStreamMaxLen)

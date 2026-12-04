@@ -2,7 +2,7 @@ package domain
 
 import (
 	"fmt"
-	"magpie/internal/api/dto"
+	"maglane/internal/api/dto"
 )
 
 type CheckerSettingsError struct{ Message string }

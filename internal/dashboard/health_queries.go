@@ -4,9 +4,9 @@ import (
 	"database/sql"
 	"time"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/domain"
-	"magpie/internal/evidence"
+	"maglane/internal/api/dto"
+	"maglane/internal/domain"
+	"maglane/internal/evidence"
 
 	"gorm.io/gorm"
 )

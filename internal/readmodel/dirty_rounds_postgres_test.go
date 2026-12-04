@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 func TestReadModelDirtyRoundUnseenRouteReadsNewCommittedEvidencePostgres(t *testing.T) {

@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	testdb "magpie/internal/testkit/db"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	testdb "maglane/internal/testkit/db"
 )
 
 // setupOutboxPostgresTest opens an isolated, migrated PostgreSQL schema and

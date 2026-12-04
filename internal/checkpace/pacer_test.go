@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 // pacerGoroutines counts goroutines running one of a Pacer's methods.

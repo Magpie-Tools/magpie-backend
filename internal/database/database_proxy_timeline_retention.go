@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"magpie/internal/platform/pg"
+	"maglane/internal/platform/pg"
 )
 
 func DeleteOldProxySnapshots(ctx context.Context, olderThan time.Time, limit int) (int64, error) {

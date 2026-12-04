@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"magpie/internal/support"
+	"maglane/internal/support"
 
 	"github.com/redis/go-redis/v9"
 )
@@ -185,50 +185,50 @@ func getAuthRateLimits() *authRateLimits {
 
 		globalAuthLimits = authRateLimits{
 			loginRequests: newFixedWindowLimiter(
-				"magpie:ratelimit:login:request",
+				"maglane:ratelimit:login:request",
 				int64(resolvePositiveEnvInt(envAuthLoginRequestsPerWindow, defaultAuthLoginRequestsPerWindow)),
 				requestWindow,
 				localFallbackMaxKeys,
 			),
 			registerRequests: newFixedWindowLimiter(
-				"magpie:ratelimit:register:request",
+				"maglane:ratelimit:register:request",
 				int64(resolvePositiveEnvInt(envAuthRegisterRequestsPerWindow, defaultAuthRegisterRequestsPerWindow)),
 				requestWindow,
 				localFallbackMaxKeys,
 			),
 			forgotPassword: newFixedWindowLimiter(
-				"magpie:ratelimit:forgot_password:request",
+				"maglane:ratelimit:forgot_password:request",
 				int64(resolvePositiveEnvInt(envAuthForgotPasswordPerWindow, defaultAuthForgotPasswordPerWindow)),
 				requestWindow,
 				localFallbackMaxKeys,
 			),
 			forgotPerEmail: newFixedWindowLimiter(
-				"magpie:ratelimit:forgot_password:email",
+				"maglane:ratelimit:forgot_password:email",
 				int64(resolvePositiveEnvInt(envAuthForgotPasswordPerEmail, defaultAuthForgotPasswordPerEmail)),
 				requestWindow,
 				localFallbackMaxKeys,
 			),
 			resetPassword: newFixedWindowLimiter(
-				"magpie:ratelimit:reset_password:request",
+				"maglane:ratelimit:reset_password:request",
 				int64(resolvePositiveEnvInt(envAuthResetPasswordPerWindow, defaultAuthResetPasswordPerWindow)),
 				requestWindow,
 				localFallbackMaxKeys,
 			),
 			resetPerEmail: newFixedWindowLimiter(
-				"magpie:ratelimit:reset_password:email",
+				"maglane:ratelimit:reset_password:email",
 				int64(resolvePositiveEnvInt(envAuthResetPasswordPerEmail, defaultAuthResetPasswordPerEmail)),
 				requestWindow,
 				localFallbackMaxKeys,
 			),
 			loginFailures: &loginFailureLimiter{
 				perIP: newFixedWindowLimiter(
-					"magpie:ratelimit:login:fail:ip",
+					"maglane:ratelimit:login:fail:ip",
 					int64(resolvePositiveEnvInt(envAuthLoginFailuresPerIP, defaultAuthLoginFailuresPerIP)),
 					loginFailureWindow,
 					localFallbackMaxKeys,
 				),
 				perEmail: newFixedWindowLimiter(
-					"magpie:ratelimit:login:fail:email",
+					"maglane:ratelimit:login:fail:email",
 					int64(resolvePositiveEnvInt(envAuthLoginFailuresPerEmail, defaultAuthLoginFailuresPerEmail)),
 					loginFailureWindow,
 					localFallbackMaxKeys,

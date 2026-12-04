@@ -13,7 +13,7 @@ func TestStrictSecretValidationEnabled_DefaultsToFalseOutsideProduction(t *testi
 	t.Setenv(envAppEnvironment, "")
 	t.Setenv(envRuntimeEnvironment, "")
 	t.Setenv(envGoEnvironment, "")
-	t.Setenv(envMagpieEnvironment, "")
+	t.Setenv(envMaglaneEnvironment, "")
 
 	if StrictSecretValidationEnabled() {
 		t.Fatal("expected strict secret validation to default false outside production")
@@ -54,9 +54,9 @@ func TestRuntimeEnvironmentIndicatesProduction_RecognizesCommonEnvs(t *testing.T
 	t.Setenv(envAppEnvironment, "")
 	t.Setenv(envRuntimeEnvironment, "")
 	t.Setenv(envGoEnvironment, "")
-	t.Setenv(envMagpieEnvironment, "prod")
+	t.Setenv(envMaglaneEnvironment, "prod")
 
 	if !runtimeEnvironmentIndicatesProduction() {
-		t.Fatal("expected MAGPIE_ENV=prod to be recognized as production")
+		t.Fatal("expected MAGLANE_ENV=prod to be recognized as production")
 	}
 }

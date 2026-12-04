@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"magpie/internal/support"
+	"maglane/internal/support"
 
 	"github.com/charmbracelet/log"
 )

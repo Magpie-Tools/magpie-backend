@@ -16,15 +16,15 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 // Run from the sibling workspace on Linux with Docker available:
-// MAGPIE_EXPORT_NGINX_IMAGE=nginx:alpine go test ./internal/app/server -run TestProxyExportThroughNginx -count=1
+// MAGLANE_EXPORT_NGINX_IMAGE=nginx:alpine go test ./internal/app/server -run TestProxyExportThroughNginx -count=1
 func TestProxyExportThroughNginx(t *testing.T) {
-	image := os.Getenv("MAGPIE_EXPORT_NGINX_IMAGE")
+	image := os.Getenv("MAGLANE_EXPORT_NGINX_IMAGE")
 	if image == "" {
-		t.Skip("set MAGPIE_EXPORT_NGINX_IMAGE to run the 31-second nginx integration test")
+		t.Skip("set MAGLANE_EXPORT_NGINX_IMAGE to run the 31-second nginx integration test")
 	}
 	releaseFailure := make(chan struct{})
 	canceled := make(chan error, 1)
@@ -70,7 +70,11 @@ func TestProxyExportThroughNginx(t *testing.T) {
 	backend.Start()
 	defer backend.Close()
 
-	config, err := os.ReadFile("../../../../magpie-frontend/nginx.conf")
+	config, err := os.ReadFile("../../../../maglane-frontend/nginx.conf")
+	if errors.Is(err, os.ErrNotExist) {
+		// Existing development checkouts may still use the old folder name.
+		config, err = os.ReadFile("../../../../magpie-frontend/nginx.conf")
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +91,7 @@ func TestProxyExportThroughNginx(t *testing.T) {
 	if err := os.WriteFile(configPath, []byte(nginxConfig), 0644); err != nil {
 		t.Fatal(err)
 	}
-	name := fmt.Sprintf("magpie-export-test-%d", time.Now().UnixNano())
+	name := fmt.Sprintf("maglane-export-test-%d", time.Now().UnixNano())
 	cmd := exec.Command("docker", "run", "--detach", "--rm", "--name", name, "--network", "host",
 		"-e", "EXPORT_PROXY_READ_TIMEOUT_SECONDS=310", "-v", configPath+":/etc/nginx/templates/default.conf.template:ro", image)
 	if output, err := cmd.CombinedOutput(); err != nil {

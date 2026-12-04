@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
 
 	"github.com/alicebob/miniredis/v2"
 	"github.com/redis/go-redis/v9"
@@ -80,7 +80,7 @@ func statisticsRecoveryFixture(t *testing.T) (*gorm.DB, *redis.Client, proxyStat
 	dbCfg := &gorm.Config{Logger: logger.Default.LogMode(logger.Silent), DisableForeignKeyConstraintWhenMigrating: true}
 	var db *gorm.DB
 	var err error
-	if dsn := os.Getenv("MAGPIE_TEST_POSTGRES_DSN"); dsn != "" {
+	if dsn := os.Getenv("MAGLANE_TEST_POSTGRES_DSN"); dsn != "" {
 		admin, openErr := gorm.Open(postgres.Open(dsn), dbCfg)
 		if openErr != nil {
 			t.Fatal(openErr)
@@ -115,7 +115,7 @@ func statisticsRecoveryFixture(t *testing.T) (*gorm.DB, *redis.Client, proxyStat
 	t.Cleanup(func() { pg.DB = oldDB })
 
 	var opts *redis.Options
-	if url := os.Getenv("MAGPIE_TEST_REDIS_URL"); url != "" {
+	if url := os.Getenv("MAGLANE_TEST_REDIS_URL"); url != "" {
 		opts, err = redis.ParseURL(url)
 		if err != nil {
 			t.Fatal(err)

@@ -7,9 +7,9 @@ import (
 
 	"gorm.io/driver/postgres"
 
-	"magpie/internal/database"
-	"magpie/internal/platform/pg"
-	"magpie/internal/readmodel"
+	"maglane/internal/database"
+	"maglane/internal/platform/pg"
+	"maglane/internal/readmodel"
 )
 
 func rebuildReadModels(ctx context.Context) error {

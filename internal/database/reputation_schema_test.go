@@ -3,8 +3,8 @@ package database
 import (
 	"testing"
 
-	"magpie/internal/domain"
-	"magpie/internal/platform/schema"
+	"maglane/internal/domain"
+	"maglane/internal/platform/schema"
 )
 
 func TestEnsureProxyReputationSchema_SQLite(t *testing.T) {

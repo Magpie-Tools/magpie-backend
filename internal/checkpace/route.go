@@ -4,7 +4,7 @@ import (
 	"math"
 	"time"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 // A route is scheduled at the earliest grid point any of its owners waits for,

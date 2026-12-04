@@ -3,9 +3,9 @@ package database
 import (
 	"testing"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/domain"
-	"magpie/internal/readmodel"
+	"maglane/internal/api/dto"
+	"maglane/internal/domain"
+	"maglane/internal/readmodel"
 
 	"gorm.io/gorm"
 )

@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	redisBlacklistChannel = "magpie:blacklist:updates"
+	redisBlacklistChannel = "maglane:blacklist:updates"
 	redisBlacklistTimeout = 5 * time.Second
 )
 

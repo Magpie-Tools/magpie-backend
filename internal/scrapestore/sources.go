@@ -10,13 +10,13 @@ import (
 	"strings"
 	"time"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/config"
-	"magpie/internal/database"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/readmodel"
-	"magpie/internal/support"
+	"maglane/internal/api/dto"
+	"maglane/internal/config"
+	"maglane/internal/database"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/readmodel"
+	"maglane/internal/support"
 )
 
 const (

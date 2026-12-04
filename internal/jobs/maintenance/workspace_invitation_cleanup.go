@@ -5,15 +5,15 @@ import (
 	"errors"
 	"time"
 
-	"magpie/internal/support"
-	"magpie/internal/workspace"
+	"maglane/internal/support"
+	"maglane/internal/workspace"
 
 	"github.com/charmbracelet/log"
 )
 
 const (
 	workspaceInvitationCleanupInterval = time.Hour
-	workspaceInvitationCleanupLockKey  = "magpie:leader:workspace_invitation_cleanup"
+	workspaceInvitationCleanupLockKey  = "maglane:leader:workspace_invitation_cleanup"
 )
 
 func StartWorkspaceInvitationCleanupRoutine(ctx context.Context) {

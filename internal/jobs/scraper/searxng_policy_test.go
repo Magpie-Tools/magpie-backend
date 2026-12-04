@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/config"
-	"magpie/internal/domain"
-	"magpie/internal/support"
+	"maglane/internal/config"
+	"maglane/internal/domain"
+	"maglane/internal/support"
 )
 
 func TestScraperRequestStrictPublicContext_BlocksPrivateEvenWithOverride(t *testing.T) {

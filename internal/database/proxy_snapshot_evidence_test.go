@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
-	"magpie/internal/evidence"
-	testdb "magpie/internal/testkit/db"
+	"maglane/internal/domain"
+	"maglane/internal/evidence"
+	testdb "maglane/internal/testkit/db"
 
 	"gorm.io/gorm"
 )
@@ -170,7 +170,7 @@ GROUP BY up.workspace_id`, ids, domain.ManagedProxyStateActive).Scan(&reference)
 func TestSnapshotAliveCountsScopeSharedInventoryPostgres(t *testing.T) {
 	db := setupProxyIngestionPostgresTest(t)
 	routes := 10000
-	if value := os.Getenv("MAGPIE_TEST_SNAPSHOT_ROUTES"); value != "" {
+	if value := os.Getenv("MAGLANE_TEST_SNAPSHOT_ROUTES"); value != "" {
 		n, err := strconv.Atoi(value)
 		if err != nil || n < 1024 {
 			t.Fatal("invalid snapshot route count", value)
@@ -228,7 +228,7 @@ CROSS JOIN LATERAL (VALUES (w.checker_http_key,TRUE),('obsolete',FALSE)) k(key,c
 		}
 	}
 	t.Logf("fixture routes=%d owners=8 original_foreign_keys_validated=%d", routes, len(foreignKeys))
-	if os.Getenv("MAGPIE_TEST_SNAPSHOT_BASELINE") == "1" {
+	if os.Getenv("MAGLANE_TEST_SNAPSHOT_BASELINE") == "1" {
 		baseline := `SELECT up.workspace_id, COUNT(DISTINCT up.proxy_id) AS alive_count FROM user_proxies up ` +
 			evidence.CurrentOverallStatusJoin(db, "INNER", "up.workspace_id", "up.proxy_id") +
 			` WHERE up.workspace_id IN ? AND up.state = 'active' AND pos.overall_alive = TRUE GROUP BY up.workspace_id`
@@ -323,7 +323,7 @@ CROSS JOIN LATERAL (VALUES (w.checker_http_key,TRUE),('obsolete',FALSE)) k(key,c
 
 func writeSnapshotEvidence(t *testing.T, name string, data []byte) {
 	t.Helper()
-	directory := os.Getenv("MAGPIE_TEST_SNAPSHOT_EVIDENCE_DIR")
+	directory := os.Getenv("MAGLANE_TEST_SNAPSHOT_EVIDENCE_DIR")
 	if directory == "" {
 		return
 	}

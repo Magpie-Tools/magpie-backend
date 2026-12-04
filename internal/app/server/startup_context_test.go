@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/checkpace"
+	"maglane/internal/checkpace"
 )
 
 func TestOpenRoutesHonorsCancelledStartupContext(t *testing.T) {

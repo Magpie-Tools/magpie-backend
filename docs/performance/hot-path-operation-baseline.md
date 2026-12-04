@@ -75,7 +75,7 @@ go test ./internal/checkpace -run 'TestOwnersOfARouteShareItsChecks|TestRouteSco
 go test ./internal/app ./internal/app/bootstrap -run 'TestOnlyAppConstructsAPacer|TestInstallPacedQueuesGivesBothQueuesTheProcessPacer|TestPacerFinalFlushFollowsCheckerWorkersAndBatchers|TestRequeueUsesWorkspaceAllowanceCadence' -count=1 -v
 ```
 
-The queue command-budget test needs `MAGPIE_TEST_QUEUE_REDIS_URL`; without it
+The queue command-budget test needs `MAGLANE_TEST_QUEUE_REDIS_URL`; without it
 the test skips.
 
 ## Changes since the baseline

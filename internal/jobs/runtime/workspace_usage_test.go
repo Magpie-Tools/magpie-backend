@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/database"
+	"maglane/internal/database"
 )
 
 func TestWorkspaceManagedTrafficAggregatesBeforeFlush(t *testing.T) {

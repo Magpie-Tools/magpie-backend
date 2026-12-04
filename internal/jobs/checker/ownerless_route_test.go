@@ -13,12 +13,12 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/checkerconfig"
-	"magpie/internal/checkpace"
-	"magpie/internal/domain"
-	proxyqueue "magpie/internal/jobs/queue/proxy"
-	"magpie/internal/platform/pg"
-	testdb "magpie/internal/testkit/db"
+	"maglane/internal/checkerconfig"
+	"maglane/internal/checkpace"
+	"maglane/internal/domain"
+	proxyqueue "maglane/internal/jobs/queue/proxy"
+	"maglane/internal/platform/pg"
+	testdb "maglane/internal/testkit/db"
 
 	"github.com/alicebob/miniredis/v2"
 	"github.com/redis/go-redis/v9"

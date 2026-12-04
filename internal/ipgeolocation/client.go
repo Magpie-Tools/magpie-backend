@@ -146,7 +146,7 @@ func (c Client) Lookup(ctx context.Context, key, ip string, security bool) (Resp
 		return response, errors.New("could not create IPGeolocation.io request")
 	}
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", "magpie-ipgeolocation/1.0")
+	req.Header.Set("User-Agent", "maglane-ipgeolocation/1.0")
 	client := c.HTTPClient
 	if client == nil {
 		client = &http.Client{Timeout: 20 * time.Second}

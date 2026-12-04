@@ -12,11 +12,11 @@ import (
 	"github.com/charmbracelet/log"
 	"github.com/redis/go-redis/v9"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 const (
-	judgeRedisChannel        = "magpie:judges:updates"
+	judgeRedisChannel        = "maglane:judges:updates"
 	judgeRedisPublishTimeout = 5 * time.Second
 
 	// Preserve event strings for instances using the historical names.

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 func TestOwnershipVerifierDetectsOwnershipChanges(t *testing.T) {

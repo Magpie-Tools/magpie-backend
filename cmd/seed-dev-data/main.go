@@ -12,14 +12,15 @@ import (
 	"syscall"
 	"time"
 
-	"magpie/internal/config"
-	"magpie/internal/database"
-	"magpie/internal/devseed"
-	"magpie/internal/instanceid"
-	proxyqueue "magpie/internal/jobs/queue/proxy"
-	sitequeue "magpie/internal/jobs/queue/sites"
-	"magpie/internal/security"
-	"magpie/internal/support"
+	"maglane/internal/config"
+	"maglane/internal/database"
+	"maglane/internal/devseed"
+	"maglane/internal/instanceid"
+	proxyqueue "maglane/internal/jobs/queue/proxy"
+	sitequeue "maglane/internal/jobs/queue/sites"
+	"maglane/internal/platform/envvar"
+	"maglane/internal/security"
+	"maglane/internal/support"
 
 	"github.com/joho/godotenv"
 )
@@ -51,7 +52,7 @@ func run() error {
 	if flag.NArg() != 0 {
 		return fmt.Errorf("unexpected positional arguments")
 	}
-	options := devseed.DevelopmentSeedOptions{Emails: strings.Split(*accounts, ","), Password: os.Getenv("MAGPIE_DEV_PASSWORD"),
+	options := devseed.DevelopmentSeedOptions{Emails: strings.Split(*accounts, ","), Password: envvar.GetRenamed("MAGLANE_DEV_PASSWORD"),
 		ProxiesPerWorkspace: *proxies, HistoryDays: *days, Seed: *seed}
 	if config.RuntimeEnvironmentIndicatesProduction() {
 		return fmt.Errorf("development data cannot be seeded in production")

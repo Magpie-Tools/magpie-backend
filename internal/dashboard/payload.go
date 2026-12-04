@@ -6,7 +6,7 @@ import (
 	"sort"
 	"time"
 
-	"magpie/internal/api/dto"
+	"maglane/internal/api/dto"
 )
 
 // payloadVersion is the format of the stored payload and health columns. A

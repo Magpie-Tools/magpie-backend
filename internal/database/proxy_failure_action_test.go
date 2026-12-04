@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 func TestDeleteActiveManagedProxyPreservesSharedRouteAndOtherWorkspaceData(t *testing.T) {

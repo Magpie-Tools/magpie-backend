@@ -126,13 +126,22 @@ func RunLeaderTaskOnce(ctx context.Context, key string, ttl time.Duration, run f
 		return fmt.Errorf("support: leader lock redis client: %w", err)
 	}
 
+	session, err := tryAcquireLeaderSession(ctx, client, key, ttl)
+	if err != nil {
+		return err
+	}
+	defer session.Close()
+	return run(session.ctx)
+}
+
+func tryAcquireLeaderSession(ctx context.Context, client *redis.Client, key string, ttl time.Duration) (*leaderSession, error) {
 	value := generateLeaderID()
 	ok, err := acquireLeaderLock(ctx, client, key, value, ttl)
 	if err != nil {
-		return fmt.Errorf("support: leader lock set nx: %w", err)
+		return nil, fmt.Errorf("support: leader lock set nx: %w", err)
 	}
 	if !ok {
-		return ErrLeaderLockNotAcquired
+		return nil, ErrLeaderLockNotAcquired
 	}
 
 	sessionCtx, cancel := context.WithCancel(ctx)
@@ -147,8 +156,7 @@ func RunLeaderTaskOnce(ctx context.Context, key string, ttl time.Duration, run f
 	}
 	go session.renewLoop()
 
-	defer session.Close()
-	return run(sessionCtx)
+	return session, nil
 }
 
 type leaderSession struct {

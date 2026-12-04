@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/dashboard"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/platform/schema"
-	testdb "magpie/internal/testkit/db"
+	"maglane/internal/dashboard"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/platform/schema"
+	testdb "maglane/internal/testkit/db"
 
 	gql "github.com/graphql-go/graphql"
 	"gorm.io/gorm"

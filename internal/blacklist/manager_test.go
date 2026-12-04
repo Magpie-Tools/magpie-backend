@@ -3,7 +3,7 @@ package blacklist
 import (
 	"testing"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 func TestParseIPsAcceptsIPv4AndIPv6EntriesAndRanges(t *testing.T) {

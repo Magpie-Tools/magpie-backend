@@ -18,16 +18,16 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/redis/go-redis/v9"
-	"magpie/internal/config"
+	"maglane/internal/config"
 )
 
 // Launch the real application so omitting the production monitor caller fails
 // this test. Services must be disposable; database 15 of the test Redis must be
 // empty. A fresh PostgreSQL database is migrated and removed by this test.
 func TestApplicationStartupRecoversLostQueues(t *testing.T) {
-	dsn, redisURL := os.Getenv("MAGPIE_TEST_POSTGRES_DSN"), os.Getenv("MAGPIE_TEST_REDIS_URL")
+	dsn, redisURL := os.Getenv("MAGLANE_TEST_POSTGRES_DSN"), os.Getenv("MAGLANE_TEST_REDIS_URL")
 	if dsn == "" || redisURL == "" {
-		t.Skip("MAGPIE_TEST_POSTGRES_DSN and MAGPIE_TEST_REDIS_URL are not set")
+		t.Skip("MAGLANE_TEST_POSTGRES_DSN and MAGLANE_TEST_REDIS_URL are not set")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -74,10 +74,10 @@ func TestApplicationStartupRecoversLostQueues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	binary := os.Getenv("MAGPIE_TEST_BACKEND_BINARY")
+	binary := os.Getenv("MAGLANE_TEST_BACKEND_BINARY")
 	if binary == "" {
-		binary = filepath.Join(directory, "magpie")
-		build := exec.CommandContext(ctx, "go", "build", "-o", binary, "./cmd/magpie")
+		binary = filepath.Join(directory, "maglane")
+		build := exec.CommandContext(ctx, "go", "build", "-o", binary, "./cmd/maglane")
 		build.Dir = backendRoot
 		if output, err := build.CombinedOutput(); err != nil {
 			t.Fatalf("build application: %v\n%s", err, output)
@@ -132,7 +132,7 @@ func TestApplicationStartupRecoversLostQueues(t *testing.T) {
 		"REDIS_URL": fmt.Sprintf("redis://%s/15", redisOptions.Addr), "REDIS_MODE": "single", "REDIS_PASSWORD": redisOptions.Password,
 		"JWT_SECRET": "queue-recovery-isolated-test-secret", "PROXY_ENCRYPTION_KEY": "queue-recovery-isolated-test-key",
 		"DEVELOPMENT_FIXTURES": "false", "STRICT_SECRET_VALIDATION": "false", "EMAIL_ENABLED": "false",
-		"APP_ENV": "development", "ENVIRONMENT": "development", "GO_ENV": "development", "MAGPIE_ENV": "development",
+		"APP_ENV": "development", "ENVIRONMENT": "development", "GO_ENV": "development", "MAGLANE_ENV": "development",
 		"ALLOW_PUBLIC_OBSERVABILITY_ENDPOINTS": "true", "STARTUP_QUEUE_BOOTSTRAP_ASYNC": "true",
 		"READYZ_ALLOW_REDIS_DEGRADED": "false", "LOG_LEVEL": "info",
 	}
@@ -305,7 +305,7 @@ func TestApplicationStartupRecoversLostQueues(t *testing.T) {
 	}
 	defer response.Body.Close()
 	metrics, err := io.ReadAll(response.Body)
-	if err != nil || !strings.Contains(string(metrics), `magpie_maintenance_last_success_timestamp_seconds{job="queue_recovery"}`) {
+	if err != nil || !strings.Contains(string(metrics), `maglane_maintenance_last_success_timestamp_seconds{job="queue_recovery"}`) {
 		t.Fatalf("queue recovery success metric missing: %v", err)
 	}
 }

@@ -11,12 +11,12 @@ import (
 	"strconv"
 	"time"
 
-	"magpie/internal/checkpace"
-	"magpie/internal/config"
-	"magpie/internal/domain"
-	"magpie/internal/instanceid"
-	queueutil "magpie/internal/jobs/queue"
-	"magpie/internal/support"
+	"maglane/internal/checkpace"
+	"maglane/internal/config"
+	"maglane/internal/domain"
+	"maglane/internal/instanceid"
+	queueutil "maglane/internal/jobs/queue"
+	"maglane/internal/support"
 
 	"github.com/charmbracelet/log"
 	"github.com/redis/go-redis/v9"

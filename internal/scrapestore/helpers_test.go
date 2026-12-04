@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"testing"
 
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/platform/schema"
-	"magpie/internal/security"
-	testdb "magpie/internal/testkit/db"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/platform/schema"
+	"maglane/internal/security"
+	testdb "maglane/internal/testkit/db"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"

@@ -7,9 +7,9 @@ import (
 
 	"github.com/charmbracelet/log"
 
-	"magpie/internal/account"
-	"magpie/internal/auth"
-	"magpie/internal/domain"
+	"maglane/internal/account"
+	"maglane/internal/auth"
+	"maglane/internal/domain"
 )
 
 const maxNotificationReadIDs = 50

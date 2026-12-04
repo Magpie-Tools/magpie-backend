@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/domain"
+	"maglane/internal/api/dto"
+	"maglane/internal/domain"
 )
 
 func TestAuthenticateClient_SucceedsWithValidCredentials(t *testing.T) {

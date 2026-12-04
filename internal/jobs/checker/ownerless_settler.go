@@ -5,9 +5,9 @@ import (
 	"sync"
 	"time"
 
-	"magpie/internal/domain"
-	proxyqueue "magpie/internal/jobs/queue/proxy"
-	"magpie/internal/platform/pg"
+	"maglane/internal/domain"
+	proxyqueue "maglane/internal/jobs/queue/proxy"
+	"maglane/internal/platform/pg"
 
 	"github.com/charmbracelet/log"
 )

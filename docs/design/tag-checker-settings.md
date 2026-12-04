@@ -48,7 +48,7 @@ Existing workspaces begin with their current shared checker values and no tag ru
 
 Validate combinations in the editor and API, and preserve existing retry semantics. Cover protocol merging, inheritance, priority conflicts, tag lifecycle, workspace isolation, actual timeout and retry execution, empty protocol sets, drafts and save failures, health isolation, stale evidence, and TCP rotation eligibility.
 
-Retain the queue tests proving that current plaintext payloads reuse their stored hash without invoking the cipher and that ordinary requeues do not rewrite payloads. Run `go test ./... -count=1`, `go test -race ./... -count=1`, `go vet ./...`, and `go build ./cmd/magpie` from the backend. Validate the Angular changes with its relevant tests and production build. Update user documentation and coordinated upgrade notes in magpie-docs and magpie.
+Retain the queue tests proving that current plaintext payloads reuse their stored hash without invoking the cipher and that ordinary requeues do not rewrite payloads. Run `go test ./... -count=1`, `go test -race ./... -count=1`, `go vet ./...`, and `go build ./cmd/maglane` from the backend. Validate the Angular changes with its relevant tests and production build. Update user documentation and coordinated upgrade notes in maglane-docs and maglane.
 
 ## Implementation
 

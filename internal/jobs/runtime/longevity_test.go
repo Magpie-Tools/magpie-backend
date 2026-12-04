@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/redis/go-redis/v9"
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 type longevityRejectDeleteHook struct{}

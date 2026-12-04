@@ -1,4 +1,4 @@
-# Magpie Backend Production Runbook
+# Maglane Backend Production Runbook
 
 _Last updated: 2026-03-04_
 
@@ -28,7 +28,7 @@ Example:
 curl -X POST http://localhost:5656/api/register   -H "Content-Type: application/json"   -d '{"email":"admin@example.com","password":"ChangeMe123!"}'
 ```
 
-Production mode (`-production` or runtime env markers `APP_ENV`/`ENVIRONMENT`/`GO_ENV`/`MAGPIE_ENV` = `prod`/`production`) defaults:
+Production mode (`-production` or runtime env markers `APP_ENV`/`ENVIRONMENT`/`GO_ENV`/`MAGLANE_ENV` = `prod`/`production`) defaults:
 - `DISABLE_PUBLIC_REGISTRATION=true`
 - `ENABLE_PUBLIC_FIRST_ADMIN_BOOTSTRAP=false`
 
@@ -111,13 +111,22 @@ Actions:
 3. If running in degraded mode, restore Redis ASAP and disable degraded mode after recovery.
 4. If checker throughput drops due stats-ingest pressure, tune `PROXY_STATISTICS_PRODUCER_BLOCK_TIMEOUT_MS` lower to reduce producer-side waiting.
 
+### Redis namespace upgrade
+
+When upgrading from Magpie, stop every old backend that shares Redis before
+starting Maglane. The backend moves the Redis keys on its first successful
+connection. Redis ACLs must permit access to both key prefixes and the
+migration commands, including `SCAN`, `RENAMENX` and the existing stream commands.
+Investigate namespace collision warnings for revocations and the statistics
+stream. See [the Redis namespace decision](docs/adr/0019-migrate-the-redis-namespace-at-startup.md).
+
 ### Redis Sentinel HA configuration
 
 Use sentinel mode for multi-node Redis:
 
 ```bash
 REDIS_MODE=sentinel
-REDIS_MASTER_NAME=magpie-master
+REDIS_MASTER_NAME=maglane-master
 REDIS_SENTINEL_ADDRS=redis-sentinel-1:26379,redis-sentinel-2:26379,redis-sentinel-3:26379
 
 # Optional (when Redis/Sentinel auth is enabled)
@@ -139,14 +148,14 @@ redisUrl=redis://redis:6379
 2. Identify current Redis master:
    - `redis-cli -p 26379 SENTINEL get-master-addr-by-name <REDIS_MASTER_NAME>`
 3. Simulate primary failure (example with Docker):
-   - `docker pause magpie_redis_primary`
+   - `docker pause maglane_redis_primary`
 4. Wait for sentinel promotion (usually within seconds) and verify new master:
    - `redis-cli -p 26379 SENTINEL get-master-addr-by-name <REDIS_MASTER_NAME>`
 5. Confirm backend recovery:
    - `curl -fsS http://<backend-host>:5656/readyz`
    - verify queue/auth/stat writes succeed in logs
 6. Restore failed node and confirm it rejoins as replica.
-   - `docker unpause magpie_redis_primary`
+   - `docker unpause maglane_redis_primary`
 
 Automated failover integration test:
 
@@ -185,7 +194,7 @@ Actions:
 - Rotate during maintenance window.
 - Expect all existing tokens to become invalid; users must re-authenticate.
 - With `STRICT_SECRET_VALIDATION=true`, weak/placeholder values are rejected at startup.
-- If `STRICT_SECRET_VALIDATION` is unset, strict mode defaults on when `-production` is enabled or runtime env indicates production (`APP_ENV`/`ENVIRONMENT`/`GO_ENV`/`MAGPIE_ENV` = `prod`/`production`).
+- If `STRICT_SECRET_VALIDATION` is unset, strict mode defaults on when `-production` is enabled or runtime env indicates production (`APP_ENV`/`ENVIRONMENT`/`GO_ENV`/`MAGLANE_ENV` = `prod`/`production`).
 - Default local Docker Compose fallback: `magpie-local-compose-jwt-secret-2026` when `JWT_SECRET` is unset.
 - Override that fallback for shared or internet-exposed deployments.
 
@@ -247,7 +256,7 @@ Actions:
 
 ### Secret validation mode (`STRICT_SECRET_VALIDATION`)
 - Local default: `false`
-- Production default: `true` when `-production` is enabled or runtime env indicates production (`APP_ENV`/`ENVIRONMENT`/`GO_ENV`/`MAGPIE_ENV` = `prod`/`production`)
+- Production default: `true` when `-production` is enabled or runtime env indicates production (`APP_ENV`/`ENVIRONMENT`/`GO_ENV`/`MAGLANE_ENV` = `prod`/`production`)
 - Explicit env override (`true` or `false`) always wins.
 
 

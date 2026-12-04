@@ -9,8 +9,8 @@ import (
 	"github.com/charmbracelet/log"
 	"github.com/redis/go-redis/v9"
 
-	"magpie/internal/instanceid"
-	"magpie/internal/support"
+	"maglane/internal/instanceid"
+	"maglane/internal/support"
 )
 
 const (

@@ -5,8 +5,8 @@ import (
 	"errors"
 	"sync"
 
-	"magpie/internal/domain"
-	"magpie/internal/evidence"
+	"maglane/internal/domain"
+	"maglane/internal/evidence"
 
 	"golang.org/x/sync/errgroup"
 	"gorm.io/gorm"

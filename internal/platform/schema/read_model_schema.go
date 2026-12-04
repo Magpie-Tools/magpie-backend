@@ -3,7 +3,7 @@ package schema
 import (
 	"fmt"
 
-	"magpie/internal/platform/pg"
+	"maglane/internal/platform/pg"
 
 	"gorm.io/gorm"
 )

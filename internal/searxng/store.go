@@ -10,7 +10,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
-	"magpie/internal/domain"
+	"maglane/internal/domain"
 )
 
 const singletonStateID uint = 1

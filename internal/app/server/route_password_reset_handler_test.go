@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
-	"magpie/internal/account"
-	"magpie/internal/api/dto"
-	"magpie/internal/database"
-	"magpie/internal/domain"
-	"magpie/internal/platform/pg"
-	"magpie/internal/support"
+	"maglane/internal/account"
+	"maglane/internal/api/dto"
+	"maglane/internal/database"
+	"maglane/internal/domain"
+	"maglane/internal/platform/pg"
+	"maglane/internal/support"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -70,7 +70,7 @@ func TestForgotPassword_GenericSuccessAndEmailSentForExistingUser(t *testing.T) 
 	if !strings.Contains(deliveredBody, "<!doctype html>") {
 		t.Fatalf("email body was not rendered as HTML: %q", deliveredBody)
 	}
-	if !strings.Contains(deliveredBody, "https://assets.example.com/magpie-email.png") {
+	if !strings.Contains(deliveredBody, "https://assets.example.com/maglane-email.png") {
 		t.Fatalf("email body did not include brand image: %q", deliveredBody)
 	}
 
@@ -138,20 +138,20 @@ func TestForgotPassword_ReturnsServiceUnavailableWhenEmailOutboxPersistFails(t *
 func TestRenderPasswordResetConfirmationEmail_UsesBrandedHTML(t *testing.T) {
 	cfg := support.EmailConfig{
 		FromAddress:   "no-reply@example.com",
-		FromName:      "Magpie",
-		BrandImageURL: "https://assets.example.com/magpie-email.png",
+		FromName:      "Maglane",
+		BrandImageURL: "https://assets.example.com/maglane-email.png",
 	}
 
 	subject, body := renderPasswordResetConfirmationEmail(cfg)
 
-	if subject != "Your Magpie password was changed" {
+	if subject != "Your Maglane password was changed" {
 		t.Fatalf("subject = %q", subject)
 	}
 	for _, want := range []string{
 		"<!doctype html>",
 		"Your password was changed",
-		"https://assets.example.com/magpie-email.png",
-		"This email was sent by Magpie",
+		"https://assets.example.com/maglane-email.png",
+		"This email was sent by Maglane",
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("body missing %q: %q", want, body)
@@ -464,10 +464,10 @@ func stubPasswordResetConfigForTests(t *testing.T) func() {
 	readEmailConfigFn = func() (support.EmailConfig, error) {
 		return support.EmailConfig{
 			FromAddress:   "no-reply@example.com",
-			FromName:      "Magpie",
+			FromName:      "Maglane",
 			SMTPHost:      "smtp.example.com",
 			SMTPPort:      587,
-			BrandImageURL: "https://assets.example.com/magpie-email.png",
+			BrandImageURL: "https://assets.example.com/maglane-email.png",
 		}, nil
 	}
 	readPasswordResetConfigFn = func() (support.PasswordResetConfig, error) {

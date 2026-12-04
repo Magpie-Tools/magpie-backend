@@ -6,14 +6,14 @@ import (
 	"sync"
 	"time"
 
-	"magpie/internal/database"
-	"magpie/internal/support"
+	"maglane/internal/database"
+	"maglane/internal/support"
 
 	"github.com/charmbracelet/log"
 )
 
 const (
-	proxyStatisticsRetentionLockKey = "magpie:leader:proxy_statistics_retention"
+	proxyStatisticsRetentionLockKey = "maglane:leader:proxy_statistics_retention"
 
 	envProxyStatisticsRetentionInterval          = "PROXY_STATISTICS_RETENTION_INTERVAL"
 	envProxyStatisticsRetentionIntervalMins      = "PROXY_STATISTICS_RETENTION_INTERVAL_MINUTES"

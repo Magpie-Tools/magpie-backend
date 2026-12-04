@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"testing"
 
-	"magpie/internal/domain"
-	workspaces "magpie/internal/workspace"
+	"maglane/internal/domain"
+	workspaces "maglane/internal/workspace"
 )
 
 func TestWorkspaceAdminCannotManageAdministratorsOrPromoteToAdministrator(t *testing.T) {

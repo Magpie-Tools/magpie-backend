@@ -3,8 +3,8 @@ package database
 import (
 	"testing"
 
-	"magpie/internal/api/dto"
-	"magpie/internal/domain"
+	"maglane/internal/api/dto"
+	"maglane/internal/domain"
 )
 
 func TestLegacyDefaultChangeAdvancesFullRefreshRevision(t *testing.T) {
