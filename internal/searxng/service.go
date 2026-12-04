@@ -727,6 +727,7 @@ func (s *Service) runCycleLocked(ctx context.Context) (RunSummary, error) {
 			}
 			if s.expander != nil && expansionsUsed < maxExpansionsPerRun {
 				expansionsUsed++
+				target.GitHubToken = cfg.GitHubToken
 				expRes, expErr := s.expander.Expand(ctx, target)
 				if ctx.Err() != nil {
 					return RunSummary{}, ctx.Err()

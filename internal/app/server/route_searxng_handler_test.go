@@ -179,30 +179,45 @@ func TestSaveSettings_ValidatesSearXNGPolicyAndAdminOnlyWorkspace(t *testing.T) 
 		t.Fatalf("saved SearXNG settings not applied: %+v", config.GetConfig().Plugins.SearXNG)
 	}
 
-	// Toggling respect_robots_txt back to true must persist cleanly.
+	// Toggling respect_robots_txt back to true and setting a GitHub token must persist and trim cleanly.
 	goodRobots := config.GetConfig()
 	goodRobots.Plugins.SearXNG.RespectRobots = true
+	goodRobots.Plugins.SearXNG.GitHubToken = "  github_pat_saved_token  "
 	body, _ = json.Marshal(goodRobots)
 	req = httptest.NewRequest(http.MethodPost, "/api/saveSettings", bytes.NewReader(body))
 	rec = httptest.NewRecorder()
 	saveSettings(rec, req)
-	if rec.Code != http.StatusOK || !config.GetConfig().Plugins.SearXNG.RespectRobots {
-		t.Fatalf("toggle respect_robots_txt=true got %d, RespectRobots=%v: %s", rec.Code, config.GetConfig().Plugins.SearXNG.RespectRobots, rec.Body.String())
+	if rec.Code != http.StatusOK || !config.GetConfig().Plugins.SearXNG.RespectRobots || config.GetConfig().Plugins.SearXNG.GitHubToken != "github_pat_saved_token" {
+		t.Fatalf("save SearXNG token/robots got %d, RespectRobots=%v, GitHubToken=%q: %s",
+			rec.Code, config.GetConfig().Plugins.SearXNG.RespectRobots, config.GetConfig().Plugins.SearXNG.GitHubToken, rec.Body.String())
 	}
 
-	// Older clients omitting respect_robots_txt inside plugins.searxng keep the saved value.
-	var withoutRobots map[string]any
-	body, _ = json.Marshal(config.GetConfig())
-	if err := json.Unmarshal(body, &withoutRobots); err != nil {
-		t.Fatal(err)
-	}
-	delete(withoutRobots["plugins"].(map[string]any)["searxng"].(map[string]any), "respect_robots_txt")
-	body, _ = json.Marshal(withoutRobots)
+	// Reject GitHub token containing control characters / newlines.
+	badToken := config.GetConfig()
+	badToken.Plugins.SearXNG.GitHubToken = "ghp_abc\r\nX-Injected: 1"
+	body, _ = json.Marshal(badToken)
 	req = httptest.NewRequest(http.MethodPost, "/api/saveSettings", bytes.NewReader(body))
 	rec = httptest.NewRecorder()
 	saveSettings(rec, req)
-	if rec.Code != http.StatusOK || !config.GetConfig().Plugins.SearXNG.RespectRobots {
-		t.Fatalf("omitting respect_robots_txt overwrote saved value: code=%d RespectRobots=%v", rec.Code, config.GetConfig().Plugins.SearXNG.RespectRobots)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("invalid GitHub token got %d, want 400: %s", rec.Code, rec.Body.String())
+	}
+
+	// Older clients omitting respect_robots_txt and github_token inside plugins.searxng keep the saved values.
+	var withoutNewFields map[string]any
+	body, _ = json.Marshal(config.GetConfig())
+	if err := json.Unmarshal(body, &withoutNewFields); err != nil {
+		t.Fatal(err)
+	}
+	delete(withoutNewFields["plugins"].(map[string]any)["searxng"].(map[string]any), "respect_robots_txt")
+	delete(withoutNewFields["plugins"].(map[string]any)["searxng"].(map[string]any), "github_token")
+	body, _ = json.Marshal(withoutNewFields)
+	req = httptest.NewRequest(http.MethodPost, "/api/saveSettings", bytes.NewReader(body))
+	rec = httptest.NewRecorder()
+	saveSettings(rec, req)
+	if rec.Code != http.StatusOK || !config.GetConfig().Plugins.SearXNG.RespectRobots || config.GetConfig().Plugins.SearXNG.GitHubToken != "github_pat_saved_token" {
+		t.Fatalf("omitting respect_robots_txt/github_token overwrote saved values: code=%d RespectRobots=%v GitHubToken=%q",
+			rec.Code, config.GetConfig().Plugins.SearXNG.RespectRobots, config.GetConfig().Plugins.SearXNG.GitHubToken)
 	}
 
 	// The current frontend omits plugins.searxng. Saving other settings must

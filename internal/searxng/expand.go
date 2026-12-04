@@ -62,6 +62,7 @@ type ExpandTarget struct {
 	GistID       string
 	Ref          string
 	Subdir       string
+	GitHubToken  string
 }
 
 type ExpandResult struct {
@@ -204,6 +205,7 @@ type RepoExpander struct {
 
 	mu                     sync.Mutex
 	githubRateLimitedUntil time.Time
+	githubRateLimitedToken string
 }
 
 func NewRepoExpander(opts ...RepoExpanderOptions) *RepoExpander {
@@ -313,10 +315,18 @@ type githubTreeResponse struct {
 	} `json:"tree"`
 }
 
+func (e *RepoExpander) effectiveGitHubToken(target ExpandTarget) string {
+	if token := strings.TrimSpace(target.GitHubToken); token != "" {
+		return token
+	}
+	return e.githubToken
+}
+
 func (e *RepoExpander) expandGitHub(ctx context.Context, target ExpandTarget) (ExpandResult, error) {
-	rateLimited := e.isGitHubRateLimited()
+	token := e.effectiveGitHubToken(target)
+	rateLimited := e.isGitHubRateLimited(token)
 	if !rateLimited {
-		urls, transient, err := e.expandGitHubViaAPI(ctx, target)
+		urls, transient, err := e.expandGitHubViaAPI(ctx, target, token)
 		if err == nil {
 			return ExpandResult{URLs: urls, Transient: transient}, nil
 		}
@@ -338,7 +348,7 @@ func (e *RepoExpander) expandGitHub(ctx context.Context, target ExpandTarget) (E
 	return ExpandResult{Transient: rateLimited}, nil
 }
 
-func (e *RepoExpander) expandGitHubViaAPI(ctx context.Context, target ExpandTarget) ([]string, bool, error) {
+func (e *RepoExpander) expandGitHubViaAPI(ctx context.Context, target ExpandTarget, githubToken string) ([]string, bool, error) {
 	endpoint := fmt.Sprintf("%s/repos/%s/%s/contents", e.githubAPIBase, url.PathEscape(target.Owner), url.PathEscape(target.Repo))
 	if target.Subdir != "" {
 		endpoint += "/" + escapeURLPath(target.Subdir)
@@ -347,11 +357,11 @@ func (e *RepoExpander) expandGitHubViaAPI(ctx context.Context, target ExpandTarg
 		endpoint += "?ref=" + url.QueryEscape(target.Ref)
 	}
 
-	body, status, headers, err := e.doGET(ctx, endpoint, true, maxExpandAPIBytes)
+	body, status, headers, err := e.doGET(ctx, endpoint, true, githubToken, maxExpandAPIBytes)
 	if err != nil {
 		return nil, true, err
 	}
-	if e.handleGitHubRateLimit(status, headers, body) {
+	if e.handleGitHubRateLimit(githubToken, status, headers, body) {
 		return nil, true, errRateLimited
 	}
 	if status == http.StatusNotFound || status == http.StatusGone || status == http.StatusUnavailableForLegalReasons {
@@ -435,9 +445,9 @@ func (e *RepoExpander) expandGitHubViaAPI(ctx context.Context, target ExpandTarg
 			url.PathEscape(target.Repo),
 			escapeURLPath(ref),
 		)
-		treeBody, treeStatus, treeHeaders, treeErr := e.doGET(ctx, treeURL, true, maxExpandAPIBytes)
+		treeBody, treeStatus, treeHeaders, treeErr := e.doGET(ctx, treeURL, true, githubToken, maxExpandAPIBytes)
 		if treeErr == nil {
-			if e.handleGitHubRateLimit(treeStatus, treeHeaders, treeBody) {
+			if e.handleGitHubRateLimit(githubToken, treeStatus, treeHeaders, treeBody) {
 				if len(ranked) == 0 {
 					return nil, true, errRateLimited
 				}
@@ -483,7 +493,7 @@ func (e *RepoExpander) expandGitHubFromREADME(ctx context.Context, target Expand
 	var body []byte
 	for _, branch := range branches {
 		readmeURL := e.githubRawURL(target.Owner, target.Repo, branch, "README.md")
-		data, status, _, err := e.doGET(ctx, readmeURL, false, maxExpandREADMEBytes)
+		data, status, _, err := e.doGET(ctx, readmeURL, false, "", maxExpandREADMEBytes)
 		if err == nil && status >= 200 && status < 300 && len(data) > 0 {
 			body = data
 			break
@@ -547,17 +557,18 @@ func (e *RepoExpander) expandGitHubFromREADME(ctx context.Context, target Expand
 }
 
 func (e *RepoExpander) expandGitHubGist(ctx context.Context, target ExpandTarget) (ExpandResult, error) {
+	token := e.effectiveGitHubToken(target)
 	fallbackURL := fmt.Sprintf("%s/%s/%s/raw", e.gistRawBase, url.PathEscape(target.Owner), url.PathEscape(target.GistID))
-	if e.isGitHubRateLimited() {
+	if e.isGitHubRateLimited(token) {
 		return ExpandResult{URLs: []string{fallbackURL}}, nil
 	}
 
 	endpoint := fmt.Sprintf("%s/gists/%s", e.githubAPIBase, url.PathEscape(target.GistID))
-	body, status, headers, err := e.doGET(ctx, endpoint, true, maxExpandAPIBytes)
+	body, status, headers, err := e.doGET(ctx, endpoint, true, token, maxExpandAPIBytes)
 	if err != nil {
 		return ExpandResult{URLs: []string{fallbackURL}}, nil
 	}
-	if e.handleGitHubRateLimit(status, headers, body) {
+	if e.handleGitHubRateLimit(token, status, headers, body) {
 		return ExpandResult{URLs: []string{fallbackURL}}, nil
 	}
 	if status == http.StatusNotFound || status == http.StatusGone {
@@ -623,7 +634,7 @@ func (e *RepoExpander) expandGitLab(ctx context.Context, target ExpandTarget) (E
 	ref := target.Ref
 	if ref == "" {
 		projEndpoint := fmt.Sprintf("%s/projects/%s", e.gitlabAPIBase, encoded)
-		body, status, _, err := e.doGET(ctx, projEndpoint, false, maxExpandAPIBytes)
+		body, status, _, err := e.doGET(ctx, projEndpoint, false, "", maxExpandAPIBytes)
 		if err != nil {
 			return ExpandResult{Transient: true}, err
 		}
@@ -653,7 +664,7 @@ func (e *RepoExpander) expandGitLab(ctx context.Context, target ExpandTarget) (E
 		params.Set("path", target.Subdir)
 	}
 	treeEndpoint := fmt.Sprintf("%s/projects/%s/repository/tree?%s", e.gitlabAPIBase, encoded, params.Encode())
-	body, status, _, err := e.doGET(ctx, treeEndpoint, false, maxExpandAPIBytes)
+	body, status, _, err := e.doGET(ctx, treeEndpoint, false, "", maxExpandAPIBytes)
 	if err != nil {
 		return ExpandResult{Transient: true}, err
 	}
@@ -695,7 +706,7 @@ func (e *RepoExpander) expandGitLab(ctx context.Context, target ExpandTarget) (E
 	return ExpandResult{URLs: selectTopCandidates(ranked, e.maxFilesPerRepo)}, nil
 }
 
-func (e *RepoExpander) doGET(ctx context.Context, endpoint string, isGitHubAPI bool, maxBytes int64) ([]byte, int, http.Header, error) {
+func (e *RepoExpander) doGET(ctx context.Context, endpoint string, isGitHubAPI bool, githubToken string, maxBytes int64) ([]byte, int, http.Header, error) {
 	if config.IsWebsiteBlocked(endpoint) {
 		return nil, 0, nil, fmt.Errorf("searxng: expand target blocked by website blacklist")
 	}
@@ -715,8 +726,8 @@ func (e *RepoExpander) doGET(ctx context.Context, endpoint string, isGitHubAPI b
 	req.Header.Set("User-Agent", searxngUserAgent)
 	if isGitHubAPI {
 		req.Header.Set("Accept", "application/vnd.github+json")
-		if e.githubToken != "" && strings.EqualFold(req.URL.Hostname(), e.githubAPIHost) {
-			req.Header.Set("Authorization", "Bearer "+e.githubToken)
+		if githubToken != "" && strings.EqualFold(req.URL.Hostname(), e.githubAPIHost) {
+			req.Header.Set("Authorization", "Bearer "+githubToken)
 		}
 	} else {
 		req.Header.Set("Accept", "application/json, text/plain;q=0.9, */*;q=0.5")
@@ -758,13 +769,16 @@ func (e *RepoExpander) client() *http.Client {
 	return c
 }
 
-func (e *RepoExpander) isGitHubRateLimited() bool {
+func (e *RepoExpander) isGitHubRateLimited(token string) bool {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	return !e.githubRateLimitedUntil.IsZero() && e.now().Before(e.githubRateLimitedUntil)
+	if e.githubRateLimitedUntil.IsZero() || !e.now().Before(e.githubRateLimitedUntil) {
+		return false
+	}
+	return e.githubRateLimitedToken == token
 }
 
-func (e *RepoExpander) handleGitHubRateLimit(status int, headers http.Header, body []byte) bool {
+func (e *RepoExpander) handleGitHubRateLimit(token string, status int, headers http.Header, body []byte) bool {
 	if status != http.StatusForbidden && status != http.StatusTooManyRequests {
 		return false
 	}
@@ -788,7 +802,8 @@ func (e *RepoExpander) handleGitHubRateLimit(status int, headers http.Header, bo
 		}
 	}
 	e.mu.Lock()
-	if until.After(e.githubRateLimitedUntil) {
+	if e.githubRateLimitedToken != token || until.After(e.githubRateLimitedUntil) {
+		e.githubRateLimitedToken = token
 		e.githubRateLimitedUntil = until
 	}
 	e.mu.Unlock()

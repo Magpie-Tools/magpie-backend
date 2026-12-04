@@ -24,21 +24,22 @@ const (
 	DefaultSearXNGRequestTimeoutMS    = 15000
 	DefaultSearXNGRespectRobots       = true
 
-	minSearXNGIntervalMinutes  = 15
-	maxSearXNGIntervalMinutes  = 10080
-	maxSearXNGPagesPerQuery    = 5
-	maxSearXNGActiveSources    = 1000
-	maxSearXNGNewSourcesPerRun = 200
-	maxSearXNGPruneFailures    = 50
-	maxSearXNGPruneAfterHours  = 720
-	maxSearXNGCooldownHours    = 2160
-	minSearXNGRequestTimeoutMS = 1000
-	maxSearXNGRequestTimeoutMS = 60000
-	maxSearXNGQueries          = 20
-	maxSearXNGQueryLength      = 256
-	maxSearXNGEngines          = 20
-	maxSearXNGEngineLength     = 64
-	maxSearXNGAutoTags         = 20
+	minSearXNGIntervalMinutes   = 15
+	maxSearXNGIntervalMinutes   = 10080
+	maxSearXNGPagesPerQuery     = 5
+	maxSearXNGActiveSources     = 1000
+	maxSearXNGNewSourcesPerRun  = 200
+	maxSearXNGPruneFailures     = 50
+	maxSearXNGPruneAfterHours   = 720
+	maxSearXNGCooldownHours     = 2160
+	minSearXNGRequestTimeoutMS  = 1000
+	maxSearXNGRequestTimeoutMS  = 60000
+	maxSearXNGQueries           = 20
+	maxSearXNGQueryLength       = 256
+	maxSearXNGEngines           = 20
+	maxSearXNGEngineLength      = 64
+	maxSearXNGAutoTags          = 20
+	maxSearXNGGitHubTokenLength = 512
 )
 
 type SearXNGPluginConfig struct {
@@ -58,6 +59,7 @@ type SearXNGPluginConfig struct {
 	AutoTagIDs          []uint64 `json:"auto_tag_ids"`
 	RequestTimeoutMS    uint32   `json:"request_timeout_ms"`
 	RespectRobots       bool     `json:"respect_robots_txt"`
+	GitHubToken         string   `json:"github_token"`
 }
 
 func DefaultSearXNGQueries() []string {
@@ -201,6 +203,16 @@ func (c SearXNGPluginConfig) Validate() error {
 		}
 	}
 
+	githubToken := strings.TrimSpace(c.GitHubToken)
+	if utf8.RuneCountInString(githubToken) > maxSearXNGGitHubTokenLength {
+		return fmt.Errorf("SearXNG GitHub token must be at most %d characters", maxSearXNGGitHubTokenLength)
+	}
+	for _, r := range githubToken {
+		if r <= 0x20 || r == 0x7f {
+			return errors.New("SearXNG GitHub token must not contain whitespace or control characters")
+		}
+	}
+
 	return nil
 }
 
@@ -297,6 +309,7 @@ func isValidSearXNGEngineName(name string) bool {
 func normalizeSearXNG(c *SearXNGPluginConfig) {
 	c.BaseURL = strings.TrimRight(strings.TrimSpace(c.BaseURL), "/")
 	c.TimeRange = strings.ToLower(strings.TrimSpace(c.TimeRange))
+	c.GitHubToken = strings.TrimSpace(c.GitHubToken)
 	if c.PagesPerQuery == 0 {
 		c.PagesPerQuery = DefaultSearXNGPagesPerQuery
 	}
